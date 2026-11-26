@@ -55,7 +55,13 @@ $fallos = 0
 foreach ($trabajo in $cola) {
     Decir ("--> " + $trabajo.nombre)
     $t0 = Get-Date
-    & $blender --background --python $script -- @($trabajo.args) 2>&1 |
+    # --python-exit-code NO es opcional. Sin el, Blender devuelve 0 aunque el
+    # script reviente con una excepcion, y la cola del 26 de noviembre de 2026
+    # informo "0 fallos" habiendo perdido tres renders de dieciocho: los tres
+    # angulos en que la fila de luminarias se sale de la sala. Un barrido se
+    # corta en el primer angulo imposible, asi que un fallo silencioso no
+    # pierde un render, pierde la cola de la lista.
+    & $blender --background --python-exit-code 1 --python $script -- @($trabajo.args) 2>&1 |
         Add-Content -Path $log -Encoding utf8
     $min = [math]::Round(((Get-Date) - $t0).TotalMinutes, 1)
     if ($LASTEXITCODE -ne 0) {
