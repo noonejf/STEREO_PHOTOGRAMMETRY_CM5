@@ -210,9 +210,23 @@ class Direccion:
         return (self.azimut, self.inclinacion)
 
 
-def leer_esfera() -> List[Direccion]:
+#: Las esferas medidas, en el orden del selector. Cada una es un experimento
+#: completo de 112 direcciones sobre la MISMA escena, cambiando solo la
+#: camara: el cable, el cordon, el sol y las muestras son identicos, asi que
+#: la diferencia entre las dos es el sensor y su lente y nada mas.
+#:
+#: El rotulo dice el sensor porque es la pregunta que contestan juntas, que
+#: es si el global shutter sirve. La respuesta esta medida y es que con el
+#: 6 mm no: el cordon mide 0.58 px a 3 m contra 1.72 del IMX477.
+ESFERAS = (
+    ("IMX477, 8 mm (rolling)", "sol_esfera"),
+    ("IMX296, 6 mm (global shutter)", "sol_esfera_imx296"),
+)
+
+
+def leer_esfera(experimento: str = "sol_esfera") -> List[Direccion]:
     """Las direcciones medidas, de la CSV que escribe ``medir_esfera.py``."""
-    ruta = os.path.join(ROOT, "SIMULATION", "experimentos", "sol_esfera",
+    ruta = os.path.join(ROOT, "SIMULATION", "experimentos", experimento,
                         "medidas.csv")
     if not os.path.exists(ruta):
         return []
@@ -266,11 +280,11 @@ def par_crudo(carpeta: str) -> Optional[Par]:
     return Par(izq, _si_esta(os.path.join(base, "right.jpg")), False)
 
 
-def par_esfera(d: "Direccion") -> Par:
+def par_esfera(d: "Direccion", experimento: str = "sol_esfera") -> Par:
     crudo = par_crudo(d.carpeta)
     if crudo:
         return crudo
-    base = os.path.join(ROOT, "SIMULATION", "experimentos", "sol_esfera",
+    base = os.path.join(ROOT, "SIMULATION", "experimentos", experimento,
                         "vistas", f"az{d.azimut:05.1f}_inc{d.inclinacion:+06.1f}")
     # Las 82 direcciones tienen las dos camaras. Si una faltara, ``_si_esta``
     # devuelve None y el panel esconde ese lado en vez de dejar un hueco.
@@ -293,13 +307,62 @@ def leer_inclinacion() -> List[dict]:
     return sorted(filas, key=lambda r: float(r["inclinacion_deg"]))
 
 
-def par_inclinacion(grados: float, carpeta: str) -> Par:
+def leer_direccion_haz() -> Dict[str, List[dict]]:
+    """Los tres barridos de direccion, agrupados por variante.
+
+    Es la cuarta CSV del experimento, la que escribe
+    ``tools/medir_cuarto.py --csv-dir`` desde el 27 de noviembre de 2026.
+    Separan **inclinar** de **hacia donde**, que la tabla del capitulo 5 no
+    separa porque inclina siempre en la misma direccion.
+    """
+    ruta = os.path.join(ROOT, "SIMULATION", "experimentos",
+                        "estudio_luminarias_reales",
+                        "medidas_direccion_haz.csv")
+    if not os.path.exists(ruta):
+        return {}
+    grupos: Dict[str, List[dict]] = {}
+    with open(ruta, encoding="utf-8") as f:
+        for fila in csv.DictReader(f):
+            grupos.setdefault(fila["variante"], []).append(fila)
+    for filas in grupos.values():
+        filas.sort(key=lambda r: float(r["inclinacion_deg"]))
+    return grupos
+
+
+#: Los barridos que la pestana ofrece, en orden, con el rotulo y el tramo de
+#: cable sobre el que corren.
+#:
+#: **Los dos tramos son distintos y no se mezclan.** El publicado en el
+#: capitulo 5 corre sobre la geometria TV2, cable de y = 2 a 20. Los tres de
+#: direccion corren con el cable corrido a y = 5 a 23, porque inclinar en
+#: `+y` corre cada luminaria 3.78 m rio arriba y con el cable arrancando en
+#: 2.0 la primera caeria fuera de la sala. Por eso el diagrama recibe el
+#: tramo y no lo supone.
+BARRIDOS = (
+    ("Published sweep, towards the cameras", None, 2.0, 20.0),
+    ("Direction: away from the cameras", "TV2HAZLEJOS", 5.0, 23.0),
+    ("Direction: towards the cameras", "TV2HAZCAM", 5.0, 23.0),
+    ("Direction: sideways, across the cord", "TV2HAZLADO", 5.0, 23.0),
+)
+
+
+def par_inclinacion(grados: float, carpeta: str,
+                    variante: Optional[str] = None) -> Par:
+    """El par de un angulo. ``variante`` nombra el barrido de direccion.
+
+    Sin ``variante`` es el barrido publicado, cuyas copias chicas se llaman
+    por el angulo a secas. Los tres de direccion comparten los mismos
+    angulos, asi que **tienen que llevar la variante en el nombre** o se
+    pisan entre ellos y la pestana enseña el cuadro de otro barrido sin
+    decirlo.
+    """
     crudo = par_crudo(carpeta)
     if crudo:
         return crudo
     base = os.path.join(ROOT, "SIMULATION", "experimentos",
                         "estudio_luminarias_reales", "vistas")
-    nombre = f"tilt{grados:05.1f}"
+    nombre = (f"tilt{grados:05.1f}" if not variante
+              else f"{variante}_tilt{grados:05.1f}")
     return Par(_si_esta(os.path.join(base, f"{nombre}_left.jpg")),
                _si_esta(os.path.join(base, f"{nombre}_right.jpg")), True)
 
@@ -1031,6 +1094,17 @@ class PanelRender(QWidget):
             # como una tira. El pixmap no debe mandar en el reparto.
             lbl.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
             lbl.setMinimumSize(1, 1)
+            # **El que manda el reescalado es la etiqueta, no el panel.**
+            # Con `Ignored` en las dos direcciones la etiqueta mide 1 px
+            # hasta que el layout la coloca, y eso pasa cuando su pestana
+            # se muestra por primera vez, despues del `resizeEvent` del
+            # panel. Escuchando solo al panel, las pestanas que no son la
+            # primera se quedaban con un pixmap de 1x1 escalado a pantalla
+            # completa, o sea un rectangulo negro, hasta que alguien
+            # redimensionaba la ventana. Medido el 27 de noviembre de 2026
+            # en las tres pestanas de Simulation: la primera bien, las
+            # otras dos en 1x1.
+            lbl.installEventFilter(self)
             cv = QVBoxLayout(col)
             cv.setContentsMargins(0, 0, 0, 0)
             cv.setSpacing(3)
@@ -1045,6 +1119,24 @@ class PanelRender(QWidget):
         v.addWidget(self.pie)
         self._pix = (None, None)
         self._cache: Dict[tuple, QPixmap] = {}
+        self._reescalando = False
+
+    def eventFilter(self, obj, ev):
+        """Reescala cuando la etiqueta cambia de tamano o se muestra.
+
+        El guardia de reentrada no es decorativo: poner un pixmap puede
+        volver a disparar un Resize de la propia etiqueta, y sin el las
+        dos llamadas se persiguen.
+        """
+        if (obj in (self.lbl_izq, self.lbl_der)
+                and ev.type() in (ev.Resize, ev.Show)
+                and not self._reescalando):
+            self._reescalando = True
+            try:
+                self._reescalar()
+            finally:
+                self._reescalando = False
+        return super().eventFilter(obj, ev)
 
     def _leer(self, ruta, realzar):
         clave = (ruta, realzar)
@@ -1140,7 +1232,8 @@ class PaginaEsfera(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setStyleSheet(f"background-color: {BG_DEEP};")
-        self.direcciones = leer_esfera()
+        self.experimento = ESFERAS[0][1]
+        self.direcciones = leer_esfera(self.experimento)
         self.metrica = "contraste"
         self.sel: Optional[Tuple[float, float]] = None
 
@@ -1172,6 +1265,22 @@ class PaginaEsfera(QWidget):
             botones.addWidget(b)
         col.addLayout(botones)
 
+        # El selector de camara va ANTES del de metrica porque cambia el
+        # experimento entero y no como se colorea uno: las dos esferas son
+        # la misma escena con otra camara, asi que lo primero que hay que
+        # saber al leer una cifra es de cual de las dos es.
+        cam_fila = QHBoxLayout()
+        lbl_cam = QLabel("Camera")
+        lbl_cam.setStyleSheet(f"color: {TEXT_SECONDARY}; font-size: 12px;")
+        self.combo_camara = QComboBox()
+        for rotulo, carpeta in ESFERAS:
+            self.combo_camara.addItem(rotulo, carpeta)
+        self.combo_camara.setStyleSheet(self._qss_combo())
+        self.combo_camara.currentIndexChanged.connect(self._cambio_camara)
+        cam_fila.addWidget(lbl_cam)
+        cam_fila.addWidget(self.combo_camara, 1)
+        col.addLayout(cam_fila)
+
         sel_fila = QHBoxLayout()
         lbl = QLabel("Colour by")
         lbl.setStyleSheet(f"color: {TEXT_SECONDARY}; font-size: 12px;")
@@ -1179,10 +1288,7 @@ class PaginaEsfera(QWidget):
         self.combo.addItem("Cord contrast", "contraste")
         self.combo.addItem("Blind cord (%)", "ciego_pct")
         self.combo.addItem("Contrast beyond 18 m", "contraste_lejos")
-        self.combo.setStyleSheet(
-            f"QComboBox {{ background-color: {BG_CARD}; color: {TEXT_PRIMARY};"
-            f"border: 1px solid {BORDER_SUBTLE}; border-radius: 4px;"
-            f"padding: 4px 8px; font-size: 12px; }}")
+        self.combo.setStyleSheet(self._qss_combo())
         self.combo.currentIndexChanged.connect(self._cambio_metrica)
         sel_fila.addWidget(lbl)
         sel_fila.addWidget(self.combo, 1)
@@ -1208,8 +1314,15 @@ class PaginaEsfera(QWidget):
             "is counted over the whole cord instead, because there the "
             "question is what fraction cannot be segmented at all, and under "
             "5 levels there is nothing left to segment.\n\n"
-            "Read from SIMULATION/experimentos/sol_esfera/medidas.csv. "
-            "Nothing is recomputed here.")
+            "The camera selector swaps the whole experiment, not the "
+            "colouring: both spheres are the same scene, the same cord and "
+            "the same 24 samples, with only the sensor and its lens "
+            "changed, so the difference between them is the camera. The "
+            "global shutter answer is measured and it is no at 6 mm: the "
+            "cord is 0.58 px wide at 3 m against the IMX477's 1.72.\n\n"
+            "Read from medidas.csv under SIMULATION/experimentos/, "
+            "sol_esfera for the IMX477 and sol_esfera_imx296 for the global "
+            "shutter. Nothing is recomputed here.")
         self.nota.setWordWrap(True)
         self.nota.setStyleSheet(
             f"color: {TEXT_DIM}; font-size: 10px; background: transparent;")
@@ -1294,9 +1407,41 @@ class PaginaEsfera(QWidget):
                 f"QPushButton:checked {{ border-color: {ACCENT_CYAN};"
                 f"color: {ACCENT_CYAN}; }}")
 
+    @staticmethod
+    def _qss_combo():
+        return (f"QComboBox {{ background-color: {BG_CARD};"
+                f"color: {TEXT_PRIMARY}; border: 1px solid {BORDER_SUBTLE};"
+                f"border-radius: 4px; padding: 4px 8px; font-size: 12px; }}")
+
     def _cambio_metrica(self, _i):
         self.metrica = self.combo.currentData()
         self._refrescar()
+
+    def _cambio_camara(self, _i):
+        """Cambia de esfera y conserva la direccion que estaba elegida.
+
+        Las dos rejillas son la misma, 16 azimutes por 7 inclinaciones, asi
+        que la direccion sobrevive al cambio y se puede comparar el mismo
+        angulo en las dos camaras sin volver a buscarlo. Si la nueva esfera
+        no tuviera esa direccion, se cae a la mas centrada.
+        """
+        self.experimento = self.combo_camara.currentData()
+        self.direcciones = leer_esfera(self.experimento)
+        if not self.direcciones:
+            self.sel = None
+            self._refrescar()
+            self.titulo.setText("Not measured for this camera")
+            self.panel.mostrar(Par(None, None, True))
+            for v in self._valores.values():
+                v.setText("---")
+            return
+        antes = self.sel
+        if antes is None or not any(d.clave == antes
+                                    for d in self.direcciones):
+            antes = min(self.direcciones,
+                        key=lambda d: (abs(d.inclinacion),
+                                       abs(d.azimut))).clave
+        self.seleccionar(*antes)
 
     def seleccionar(self, azimut: float, inclinacion: float):
         self.sel = (azimut, inclinacion)
@@ -1314,7 +1459,8 @@ class PaginaEsfera(QWidget):
                 f"{d.ciego_desde:.1f} to {d.ciego_hasta:.1f} m")
         else:
             self._valores["tramo"].setText("---")
-        self.panel.mostrar(par_esfera(d), f"Capture {d.carpeta}.")
+        self.panel.mostrar(par_esfera(d, self.experimento),
+                           f"Capture {d.carpeta}.")
 
     #: Como se rotula cada metrica en la leyenda, y si mas es peor.
     UNIDAD = {"contraste": ("levels", False),
@@ -1453,6 +1599,289 @@ class PaginaEstudio(QWidget):
 
 # ──────────────────────────────────── pestana del barrido de inclinacion
 
+class VistaFila(QWidget):
+    """El cuarto en corte, con la fila de luminarias al angulo elegido.
+
+    Es el equivalente del diagrama orbital para la otra pregunta. Alla lo
+    que se mueve es el sol alrededor de un cable; aqui lo que se mueve son
+    las cinco luminarias, que es lo que el tecnico del estudio toca el dia
+    de la sesion.
+
+    **Dibuja la escena, no un icono.** Las medidas son las que
+    ``build_projector_row`` usa para construirla: el cuarto de 30 x 15 x 10
+    m, el cable a 1.5 m, la fila 4.5 m encima, cinco conos de 45 grados de
+    haz que Blender abre al **angulo de campo**, 75 grados, porque el de la
+    ficha es el de medio pico.
+
+    Lo que el diagrama existe para enseñar, y que la cifra sola no enseña,
+    es que **inclinar es apuntar**: la luminaria no gira sobre si misma, se
+    corre ``4.5 * tan(angulo)`` a lo largo de la fila para que su eje siga
+    cayendo en el mismo tramo de cable. De ahi sale el limite de montaje,
+    que no es fotometrico: pasado cierto angulo la primera o la ultima se
+    sale del cuarto y no hay donde colgarla.
+
+    Dos vistas, y cual sirve depende de hacia donde se incline. En `+y` y
+    `-y` la inclinacion cae en el plano del corte lateral; en `+x` sale de
+    el, y entonces la que la muestra es la planta. El widget elige sola y
+    lo dice, en vez de dibujar cinco conos rectos sobre un rotulo que dice
+    55 grados.
+    """
+
+    #: Las medidas de la escena, de ``build_tv2_studio``. Si alguna cambia
+    #: alli, cambia aqui: este widget dibuja, no calcula geometria nueva.
+    CUARTO_LARGO = 30.0
+    CUARTO_ANCHO = 15.0
+    CUARTO_ALTO = 10.0
+    CORD_Z = 1.5
+    SOBRE_CABLE = 4.5
+    #: Los dos angulos del mismo reflector, y hacen falta los dos. El de la
+    #: ficha, 45 grados, es el de **medio pico**, y es el que da la huella
+    #: de 3.73 m que lleva escrita la figura del entregable. El de campo,
+    #: 5/3 del anterior, es hasta donde llega el 10 % y es el que Blender
+    #: abre: dibujar solo uno deja la huella al doble o el haz sin cola.
+    HAZ_DEG = 45.0
+    HAZ_CAMPO_DEG = 75.0
+    UNIDADES = 5
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setMinimumHeight(250)
+        self.grados = 0.0
+        self.direccion = "-y"
+        self.y0 = 2.0
+        self.y1 = 20.0
+        self.forzada = None
+        self.setStyleSheet("background: transparent;")
+
+    def set_fila(self, grados, direccion, y0, y1):
+        self.grados = float(grados)
+        self.direccion = direccion or "-y"
+        self.y0, self.y1 = float(y0), float(y1)
+        self.update()
+
+    def vista(self, nombre):
+        """``"Side"``, ``"Top"`` o ``None`` para que elija ella."""
+        self.forzada = nombre
+        self.update()
+
+    def _plano(self):
+        """``"Side"`` mira el corte y-z; ``"Top"`` mira la planta y-x."""
+        if self.forzada:
+            return self.forzada
+        return "Top" if self.direccion in ("+x", "-x") else "Side"
+
+    def _corrimiento(self):
+        """Los metros que cada luminaria se corre, con su signo en pantalla.
+
+        El signo sale de ``build_projector_row``: ``+y`` resta y ``-y``
+        suma, porque lo que se conserva es donde aterriza el eje.
+        """
+        s = self.SOBRE_CABLE * math.tan(math.radians(self.grados))
+        return {"+y": -s, "-y": +s, "+x": -s, "-x": +s}.get(self.direccion, 0.0)
+
+    def _hasta_la_pared(self, y, v, dy, dv):
+        """Avanza desde ``(y, v)`` en direccion ``(dy, dv)`` hasta el cuarto.
+
+        El corte lateral es el rectangulo de 30 m por 10 m, asi que basta
+        el menor de los cuatro parametros positivos. Devuelve el punto de
+        impacto en metros.
+        """
+        t = float("inf")
+        for comp, d, lo, hi in ((y, dy, 0.0, self.CUARTO_LARGO),
+                                (v, dv, 0.0, self.CUARTO_ALTO)):
+            if abs(d) < 1e-9:
+                continue
+            for borde in (lo, hi):
+                s = (borde - comp) / d
+                if 1e-9 < s < t:
+                    t = s
+        if not math.isfinite(t):
+            t = 1.0
+        return y + dy * t, v + dv * t
+
+    def paintEvent(self, _ev):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        w, h = self.width(), self.height()
+        p.fillRect(0, 0, w, h, QColor(BG_PANEL))
+
+        plano = self._plano()
+        margen_x, margen_sup, margen_inf = 46, 26, 30
+        util_w = max(10, w - 2 * margen_x)
+        util_h = max(10, h - margen_sup - margen_inf)
+        # El eje largo es siempre el del cuarto, los 30 m; el corto es la
+        # altura en el corte y el ancho en la planta. Una sola escala para
+        # los dos, porque un diagrama que estira un eje miente sobre el
+        # angulo, que es justo lo que se viene a leer.
+        corto = self.CUARTO_ALTO if plano == "Side" else self.CUARTO_ANCHO
+        # **El eje corto no empieza en cero en los dos planos.** En el corte
+        # la altura va de 0 a 10; en planta el ancho va de -7.5 a +7.5, con
+        # el cable en el medio. Dar por hecho el primero dibujaba media
+        # planta por debajo del widget.
+        v_lo = 0.0 if plano == "Side" else -corto / 2.0
+        k = min(util_w / self.CUARTO_LARGO, util_h / corto)
+        x0 = margen_x + (util_w - k * self.CUARTO_LARGO) / 2.0
+        y_base = margen_sup + (util_h + k * corto) / 2.0
+
+        def pt(y_m, v_m):
+            """``y_m`` a lo largo del cuarto, ``v_m`` alto o lado."""
+            return (x0 + k * y_m, y_base - k * (v_m - v_lo))
+
+        # el cuarto
+        p.setPen(QPen(QColor(BORDER_SUBTLE), 1))
+        p.setBrush(Qt.NoBrush)
+        if plano == "Side":
+            ax, ay = pt(0.0, 0.0)
+            bx, by = pt(self.CUARTO_LARGO, self.CUARTO_ALTO)
+        else:
+            ax, ay = pt(0.0, -self.CUARTO_ANCHO / 2.0)
+            bx, by = pt(self.CUARTO_LARGO, self.CUARTO_ANCHO / 2.0)
+        p.drawRect(QRectF(ax, by, bx - ax, ay - by))
+
+        f = QFont()
+        f.setPointSize(7)
+        p.setFont(f)
+        p.setPen(QColor(TEXT_DIM))
+        p.drawText(QPoint(int(ax) + 3, int(ay) - 4),
+                   "floor" if plano == "Side" else "room, 15 m wide")
+
+        # el molton y el cable
+        cord_v = self.CORD_Z if plano == "Side" else 0.0
+        if plano == "Side":
+            mx0, my0 = pt(self.y0 - 1.0, 0.0)
+            mx1, _ = pt(self.y1 + 1.0, 0.0)
+            p.setPen(QPen(QColor("#111827"), 3))
+            p.drawLine(int(mx0), int(my0), int(mx1), int(my0))
+
+        p.setPen(QPen(QColor(ACCENT_AMBER), 2))
+        ruta = QPainterPath()
+        for i in range(61):
+            t = i / 60.0
+            y = self.y0 + (self.y1 - self.y0) * t
+            # La misma onda que lleva el render, WAVE en build_tv2_studio,
+            # dibujada a escala para que el cable no sea una recta que la
+            # escena no tiene.
+            if plano == "Side":
+                v = cord_v + (-0.55 * math.sin(math.pi * t)
+                              + 0.30 * math.sin(2 * math.pi * t)
+                              + 0.20 * math.sin(3 * math.pi * t))
+            else:
+                v = 0.35 * math.sin(2 * math.pi * t)
+            px, py = pt(y, v)
+            ruta.lineTo(px, py) if i else ruta.moveTo(px, py)
+        p.drawPath(ruta)
+
+        # el par estereo, en el extremo cercano
+        cx, cy = pt(self.y0 - 2.0, cord_v)
+        p.setPen(QPen(QColor(ACCENT_CYAN), 1))
+        p.setBrush(QBrush(QColor(ACCENT_CYAN)))
+        p.drawRect(QRectF(cx - 5, cy - 4, 10, 8))
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QColor(ACCENT_CYAN))
+        p.drawText(QPoint(int(cx) - 16, int(cy) + 18), "cameras")
+
+        # Las cinco luminarias. El corrimiento es a lo largo de la fila en
+        # `+-y` y de lado en `+-x`, asi que cada plano ve uno de los dos.
+        corr = self._corrimiento()
+        a_lo_largo = corr if self.direccion in ("+y", "-y") else 0.0
+        de_lado = corr if self.direccion in ("+x", "-x") else 0.0
+        lz = self.CORD_Z + self.SOBRE_CABLE
+        medio = math.radians(self.HAZ_CAMPO_DEG / 2.0)
+        medio_haz = math.radians(self.HAZ_DEG / 2.0)
+        en_plano = ((plano == "Side" and self.direccion in ("+y", "-y"))
+                    or (plano == "Top" and self.direccion in ("+x", "-x")))
+        inclina = math.radians(self.grados) if en_plano else 0.0
+        tiro = self.SOBRE_CABLE / max(0.2, math.cos(math.radians(self.grados)))
+        radio_campo = tiro * math.tan(medio)
+        radio_haz = tiro * math.tan(medio_haz)
+        fuera = False
+        for i in range(self.UNIDADES):
+            objetivo = self.y0 + (self.y1 - self.y0) * i / (self.UNIDADES - 1)
+            yl = objetivo + a_lo_largo
+            if not 0.0 < yl < self.CUARTO_LARGO:
+                fuera = True
+            if abs(de_lado) > self.CUARTO_ANCHO / 2.0:
+                fuera = True
+
+            if plano == "Side":
+                lx, ly = pt(yl, lz)
+            else:
+                lx, ly = pt(yl, de_lado)
+            p.setPen(QPen(QColor(TEXT_SECONDARY), 1))
+            p.setBrush(QBrush(QColor(TEXT_SECONDARY)))
+            p.drawRect(QRectF(lx - 3, ly - 3, 6, 6))
+            p.setBrush(Qt.NoBrush)
+            p.setPen(QPen(QColor(245, 158, 11, 70), 1))
+
+            if plano == "Side":
+                # El cono en corte, relleno y **recortado contra el
+                # cuarto**. Dibujarlo como dos rayos de largo fijo mentia
+                # en los angulos grandes: con 75 grados de campo y 55 de
+                # inclinacion una generatriz pasa de la horizontal, y un
+                # rayo suelto apuntando al techo se lee como un error de
+                # dibujo cuando es lo que de verdad pasa, que esa mitad
+                # del haz se va a la pared del fondo.
+                for semi, alfa in ((medio, 22), (medio_haz, 46)):
+                    cono = QPolygonF()
+                    cono.append(QPoint(int(lx), int(ly)))
+                    pasos = 9
+                    for j in range(pasos + 1):
+                        ang = inclina - semi + 2 * semi * j / pasos
+                        ey_m, ev_m = self._hasta_la_pared(
+                            yl, lz, -math.sin(ang), -math.cos(ang))
+                        ex, ey = pt(ey_m, ev_m)
+                        cono.append(QPoint(int(ex), int(ey)))
+                    p.setBrush(QBrush(QColor(245, 158, 11, alfa)))
+                    p.setPen(QPen(QColor(245, 158, 11, 55), 1))
+                    p.drawPolygon(cono)
+                p.setBrush(Qt.NoBrush)
+                # el eje, que es lo que aterriza en el cable
+                p.setPen(QPen(QColor(245, 158, 11, 150), 1, Qt.DashLine))
+                axy = pt(objetivo, self.CORD_Z)
+                p.drawLine(int(lx), int(ly), int(axy[0]), int(axy[1]))
+            else:
+                # En planta el cono baja fuera del plano, asi que lo que se
+                # dibuja es su HUELLA sobre el cable, que es lo que de
+                # verdad decide si la fila cubre o deja hueco. Dos
+                # circulos: el del haz de la ficha, 3.73 m a tiro recto,
+                # y el del campo, hasta donde queda el 10 %.
+                hx, hy = pt(objetivo, 0.0)
+                for r, alfa in ((radio_campo, 22), (radio_haz, 46)):
+                    p.setBrush(QBrush(QColor(245, 158, 11, alfa)))
+                    p.setPen(QPen(QColor(245, 158, 11, 55), 1))
+                    p.drawEllipse(QRectF(hx - k * r, hy - k * r,
+                                         2 * k * r, 2 * k * r))
+                p.setBrush(Qt.NoBrush)
+                if abs(de_lado) > 1e-6:
+                    p.setPen(QPen(QColor(245, 158, 11, 150), 1, Qt.DashLine))
+                    p.drawLine(int(lx), int(ly), int(hx), int(hy))
+
+        # El cable, otra vez y encima. Los conos van rellenos y el cable es
+        # del mismo ambar, asi que dibujado debajo se pierde justo donde
+        # importa, que es dentro de la huella.
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(QColor(ACCENT_AMBER), 2))
+        p.drawPath(ruta)
+
+        # el pie
+        p.setPen(QColor(TEXT_DIM))
+        g = self.grados
+        nombre = {"+y": "away from the cameras", "-y": "towards the cameras",
+                  "+x": "sideways", "-x": "sideways"}.get(self.direccion, "")
+        if abs(g) < 1e-6:
+            pie = "Straight down. Each fixture sits over the stretch it lights."
+        elif ((plano == "Side" and self.direccion[1] == "x")
+              or (plano == "Top" and self.direccion[1] == "y")):
+            pie = (f"Tilted {g:.0f} deg {nombre}, which is out of this "
+                   f"plane. Switch the view to see it.")
+        else:
+            pie = (f"Tilted {g:.0f} deg {nombre}: each one shifts "
+                   f"{abs(corr):.2f} m so its axis still lands on the cord.")
+        if fuera:
+            pie += "  One falls outside the room."
+        p.drawText(QPoint(int(x0), int(h - 8)), pie)
+
+
 class PaginaInclinacion(QWidget):
     """A que angulo se apuntan las luminarias, y como se ve el cable.
 
@@ -1470,7 +1899,10 @@ class PaginaInclinacion(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setStyleSheet(f"background-color: {BG_DEEP};")
-        self.filas = leer_inclinacion()
+        self._por_variante = leer_direccion_haz()
+        self._publicado = leer_inclinacion()
+        self.barrido = BARRIDOS[0]
+        self.filas = self._filas_de(self.barrido)
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(12, 12, 12, 12)
         raiz.setSpacing(8)
@@ -1481,20 +1913,40 @@ class PaginaInclinacion(QWidget):
         tit.setStyleSheet(
             f"color: {ACCENT_CYAN}; font-size: 14px; font-weight: bold;")
         cab.addWidget(tit)
+        self.combo_barrido = QComboBox()
+        for rotulo, variante, y0, y1 in BARRIDOS:
+            if variante is None or variante in self._por_variante:
+                self.combo_barrido.addItem(rotulo, (rotulo, variante, y0, y1))
+        self.combo_barrido.setStyleSheet(PaginaEsfera._qss_combo())
+        self.combo_barrido.currentIndexChanged.connect(self._cambio_barrido)
+        cab.addWidget(self.combo_barrido, 1)
         cab.addStretch()
+        self._cab = cab
         self._grupo = QButtonGroup(self)
         self._botones = []
-        for i, fila in enumerate(self.filas):
-            g = float(fila["inclinacion_deg"])
-            b = QPushButton(f"{g:.0f} deg")
-            b.setCheckable(True)
-            b.setMinimumWidth(66)
-            b.setStyleSheet(PaginaEsfera._qss_boton())
-            b.clicked.connect(lambda _c, f=fila: self.elegir(f))
-            self._grupo.addButton(b)
-            self._botones.append((b, fila))
-            cab.addWidget(b)
+        self._poner_botones()
         raiz.addLayout(cab)
+
+        vf = QHBoxLayout()
+        vf.setSpacing(6)
+        self.vista = VistaFila()
+        vf.addWidget(self.vista, 1)
+        col_v = QVBoxLayout()
+        col_v.setSpacing(4)
+        self._grupo_vista = QButtonGroup(self)
+        for nombre in ("Auto", "Side", "Top"):
+            b = QPushButton(nombre)
+            b.setCheckable(True)
+            b.setChecked(nombre == "Auto")
+            b.setStyleSheet(PaginaEsfera._qss_boton())
+            b.clicked.connect(
+                lambda _c, n=nombre: self.vista.vista(
+                    None if n == "Auto" else n))
+            self._grupo_vista.addButton(b)
+            col_v.addWidget(b)
+        col_v.addStretch()
+        vf.addLayout(col_v)
+        raiz.addLayout(vf, 2)
 
         self.titulo = QLabel("Pick a tilt")
         self.titulo.setStyleSheet(
@@ -1514,14 +1966,15 @@ class PaginaInclinacion(QWidget):
         raiz.addLayout(tarjetas)
 
         self.panel = PanelRender()
-        raiz.addWidget(self.panel, 1)
+        raiz.addWidget(self.panel, 3)
 
         self.nota = QLabel(
             "The five fixtures hang from the same bar at the same height and "
             "draw the same 7.64 kW at every angle: what changes is only where "
             "they are aimed. Contrast is the cord's peak above its local "
             "background, in 8-bit levels, averaged beyond 5 m, and it is read "
-            "from medidas_inclinacion.csv, the table of chapter 5.\n\n"
+            "from medidas_inclinacion.csv, the table of chapter 5, and from "
+            "medidas_direccion_haz.csv for the three direction sweeps.\n\n"
             "Tilting costs contrast and it is not a shortage of light: the "
             "worst lit point on the cord actually rises slightly when the "
             "beam is tilted, because an oblique cone stretches its footprint "
@@ -1529,11 +1982,34 @@ class PaginaInclinacion(QWidget):
             "of the cylinder the camera cannot see.\n\n"
             "FIXTURES IN SHOT counts the blown blobs in the left frame, which "
             "in this scene can only be the mouth of a projector: the molton "
-            "floor is albedo 0.04 and the cord is sub-pixel. None is in shot "
-            "up to 30 degrees, one appears at 40 and six at 50, so past 30 "
-            "the fixtures need flagging. How large the blown area looks here "
-            "is not a prediction, because the render goes through AgX while a "
-            "sensor clips harder; whether the mouth is in shot is.\n\n"
+            "floor is albedo 0.04 and the cord is sub-pixel. How large the "
+            "blown area looks here is not a prediction, because the render "
+            "goes through AgX while a sensor clips harder; whether the mouth "
+            "is in shot is.\n\n"
+            "The sweep selector separates tilting from which way. The "
+            "published sweep is the one in chapter 5, tilted towards the "
+            "cameras over the cord at y = 2 to 20. The three direction "
+            "sweeps run on the three-way-test geometry, cord at y = 5 to 23, "
+            "because tilting away from the cameras shifts every fixture "
+            "3.78 m upstream and the first would leave the room. At zero "
+            "they are the same scene and measure the same 110.6, which is "
+            "the control that says the sweeps are measuring direction.\n\n"
+            "Sideways is the cheap direction. At 40 degrees it holds 98.5 "
+            "against 86.0 away from the cameras and 89.5 towards them, and "
+            "at 55 degrees it still puts no fixture mouth in shot, while "
+            "tilting towards the cameras puts two in at 40 and four at 50. "
+            "What stops it is the room and not the contrast: at 55 degrees "
+            "each fixture sits 6.43 m off the row, with the side walls at "
+            "7.50 m.\n\n"
+            "The diagram is the scene and not an icon, to the same "
+            "measurements build_projector_row uses. Tilting is AIMING: the "
+            "fixture does not spin in place, it shifts 4.5 * tan(angle) "
+            "along the row so its axis still lands on the same stretch of "
+            "cord, which is the dashed line. The two shades of each cone "
+            "are the datasheet's 45 degree beam, the half-peak angle that "
+            "gives the 3.73 m footprint, and the 75 degree field angle "
+            "Blender opens, which is where the reflector is down to a "
+            "tenth.\n\n"
             "The frames carry gamma 0.42 so the cord is visible on screen; no "
             "figure comes from the enhanced copies.")
         self.nota.setWordWrap(True)
@@ -1552,6 +2028,49 @@ class PaginaInclinacion(QWidget):
                 "python tools/medir_cuarto.py --csv-dir "
                 "SIMULATION/experimentos/estudio_luminarias_reales")
 
+    def _filas_de(self, barrido) -> List[dict]:
+        _rot, variante, _y0, _y1 = barrido
+        return (self._publicado if variante is None
+                else self._por_variante.get(variante, []))
+
+    def _poner_botones(self):
+        """Un boton por angulo del barrido elegido.
+
+        Los barridos no tienen los mismos angulos: la sala admite 48, 57 y
+        59 grados segun hacia donde se incline, asi que cada uno llega
+        hasta donde pudo renderizarse. Por eso los botones se rehacen en
+        vez de ocultarse.
+        """
+        # ``setParent(None)`` y no ``deleteLater``: el borrado diferido deja
+        # el boton en el layout hasta que el bucle de eventos pase, asi que
+        # al cambiar de un barrido de siete angulos a uno de cuatro
+        # quedaban los sobrantes del anterior mezclados con los nuevos.
+        for b, _f in self._botones:
+            self._grupo.removeButton(b)
+            b.setParent(None)
+        self._botones = []
+        for fila in self.filas:
+            g = float(fila["inclinacion_deg"])
+            b = QPushButton(f"{g:.0f} deg")
+            b.setCheckable(True)
+            b.setMinimumWidth(66)
+            b.setStyleSheet(PaginaEsfera._qss_boton())
+            b.clicked.connect(lambda _c, f=fila: self.elegir(f))
+            self._grupo.addButton(b)
+            self._botones.append((b, fila))
+            self._cab.addWidget(b)
+
+    def _cambio_barrido(self, _i):
+        datos = self.combo_barrido.currentData()
+        if not datos:
+            return
+        self.barrido = datos
+        self.filas = self._filas_de(datos)
+        self._poner_botones()
+        if self.filas:
+            self._botones[0][0].setChecked(True)
+            self.elegir(self.filas[0])
+
     #: El contraste a cero grados, que es contra lo que se compara el resto.
     def _vertical(self) -> Optional[float]:
         for f in self.filas:
@@ -1562,13 +2081,22 @@ class PaginaInclinacion(QWidget):
                     return None
         return None
 
+    #: Como se lee cada direccion en el titulo.
+    HACIA = {"+y": "away from the cameras", "-y": "towards the cameras",
+             "+x": "sideways, across the cord",
+             "-x": "sideways, across the cord"}
+
     def elegir(self, fila):
         for b, f in self._botones:
             b.setChecked(f is fila)
         g = float(fila["inclinacion_deg"])
+        _rot, variante, y0, y1 = self.barrido
+        direccion = fila.get("direccion_haz") or "-y"
+        self.vista.set_fila(g, direccion, y0, y1)
         self.titulo.setText(
             "Beam straight down" if abs(g) < 1e-6 else
-            f"Beam tilted {g:.0f} deg towards the cameras")
+            f"Beam tilted {g:.0f} deg "
+            f"{self.HACIA.get(direccion, direccion)}")
         self._valores["contraste"].setText(_cifra(fila.get("contraste")))
         self._valores["luminarias_en_cuadro"].setText(
             _cifra(fila.get("luminarias_en_cuadro"), 0))
@@ -1584,7 +2112,7 @@ class PaginaInclinacion(QWidget):
                 f"{100.0 * (c - base) / base:+.0f} %")
         else:
             self._valores["contra_vertical"].setText("---")
-        self.panel.mostrar(par_inclinacion(g, fila["captura"]),
+        self.panel.mostrar(par_inclinacion(g, fila["captura"], variante),
                            f"Capture {fila['captura']}.")
 
 

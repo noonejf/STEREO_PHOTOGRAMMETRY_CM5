@@ -44,6 +44,8 @@ CALIDAD = 78
 ESFERA = os.path.join(ROOT, "SIMULATION", "experimentos", "sol_esfera")
 ESTUDIO = os.path.join(ROOT, "SIMULATION", "experimentos",
                        "estudio_luminarias_reales")
+ESFERA_296 = os.path.join(ROOT, "SIMULATION", "experimentos",
+                          "sol_esfera_imx296")
 
 
 def copia(origen: str, destino: str) -> int:
@@ -74,22 +76,29 @@ def nombre_esfera(azimut: float, inclinacion: float,
     return f"{base}.jpg" if lado == "left" else f"{base}_{lado}.jpg"
 
 
-def hacer_esfera(variante="SOL") -> int:
+def hacer_esfera(variante="SOL", destino=None) -> int:
     """La esfera, con las dos camaras: las 112 direcciones tienen las dos.
 
     Las 16 del anillo, que son la fila de inclinacion cero y se renderizaron
     aparte, ya venian con el par. Si alguna faltara, ``copia`` devuelve cero
     y el panel esconde ese lado en vez de dibujar un hueco.
+
+    ``destino`` existe porque hay **dos** esferas, la misma escena con dos
+    camaras, y cada una vive en su carpeta de experimento. El nombre del
+    archivo es el mismo en las dos, el azimut y la inclinacion, asi que lo
+    unico que las separa es la carpeta: escribir las dos en una se las
+    comeria en silencio.
     """
+    destino = destino or ESFERA
     total = n = 0
     for (az, inc), carpeta in sorted(recoger(variante).items()):
         for lado in ("left", "right"):
             escritos = copia(os.path.join(carpeta, f"{lado}.jpg"),
-                             os.path.join(ESFERA, "vistas",
+                             os.path.join(destino, "vistas",
                                           nombre_esfera(az, inc, lado)))
             total += escritos
             n += bool(escritos)
-    print(f"esfera: {n} vistas, {total / 1e6:.1f} MB")
+    print(f"{os.path.basename(destino)}: {n} vistas, {total / 1e6:.1f} MB")
     return total
 
 
@@ -143,16 +152,49 @@ def hacer_inclinacion() -> int:
     return total
 
 
+def hacer_direccion_haz() -> int:
+    """Los tres barridos de direccion del haz, por variante y angulo.
+
+    **El nombre lleva la variante.** Los tres comparten los mismos angulos,
+    asi que llamarlos solo por el angulo, como el barrido publicado, los
+    haria pisarse entre ellos y la pagina enseñaria el cuadro de otro
+    barrido sin decirlo.
+    """
+    ruta = os.path.join(ESTUDIO, "medidas_direccion_haz.csv")
+    if not os.path.exists(ruta):
+        print("direccion: falta medidas_direccion_haz.csv")
+        return 0
+    total = n = 0
+    with open(ruta, encoding="utf-8") as fh:
+        for fila in csv.DictReader(fh):
+            base = os.path.join(ROOT, "data", "captures", fila["captura"])
+            grados = float(fila["inclinacion_deg"])
+            for lado in ("left.jpg", "right.jpg"):
+                escritos = copia(
+                    os.path.join(base, lado),
+                    os.path.join(ESTUDIO, "vistas",
+                                 f"{fila['variante']}_tilt{grados:05.1f}"
+                                 f"_{lado}"))
+                total += escritos
+                n += bool(escritos)
+    print(f"direccion: {n} vistas, {total / 1e6:.1f} MB")
+    return total
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--solo", default="",
-                    help="esfera, estudio o inclinacion")
+                    help="esfera, esfera296, estudio, inclinacion o direccion")
     args = ap.parse_args()
     total = 0
     if args.solo in ("", "esfera"):
         total += hacer_esfera()
+    if args.solo in ("", "esfera296"):
+        total += hacer_esfera("SOL296W", ESFERA_296)
     if args.solo in ("", "inclinacion"):
         total += hacer_inclinacion()
+    if args.solo in ("", "direccion"):
+        total += hacer_direccion_haz()
     if args.solo in ("", "estudio"):
         total += hacer_estudio()
     print(f"total {total / 1e6:.1f} MB")
