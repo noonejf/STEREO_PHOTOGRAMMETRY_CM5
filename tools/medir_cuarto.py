@@ -56,6 +56,12 @@ FAMILIA = ("TV2", "TV2MADERA", "TV2RECTO", "TV2PANEL", "TV2SEIS",
            "TV2TENSO", "TV2COSTADO", "TV2296",
            "TV2HAZ0", "TV2HAZCAM", "TV2HAZLEJOS")
 
+#: Los tres barridos de DIRECCION del haz, renderizados el 26 de noviembre
+#: de 2026. Son la misma sala, el mismo cable y las mismas cinco luminarias:
+#: lo unico que cambia entre ellos es a donde viaja el haz. Van a su propia
+#: CSV y no a ``medidas_inclinacion.csv``, que corre sobre otra geometria.
+BARRIDOS_DIRECCION = ("TV2HAZLEJOS", "TV2HAZCAM", "TV2HAZLADO")
+
 
 def ultima(variant, archivo="left.jpg"):
     """La ultima captura COMPLETA de esa variante que tenga ``archivo``.
@@ -167,6 +173,91 @@ def luminarias_en_cuadro(img):
     return n - 1, total
 
 
+def capturas_por_angulo(variante):
+    """``{grados: carpeta}`` del barrido de inclinacion de esa variante.
+
+    El barrido vive en carpetas ``..._tiltNNN.N_...``, el mismo formato que
+    el roll y el sol, asi que se leen con la misma expresion.
+
+    **Una fila por angulo, y la captura mas reciente.** Un angulo se
+    renderiza mas de una vez: el barrido original salio con una sola camara
+    y se repitio con las dos. Recorrer el glob sin agrupar metia las dos
+    carpetas y daba dos filas del mismo angulo, que la tabla del capitulo 5
+    habria publicado como si fueran dos medidas. El nombre lleva la fecha al
+    final, asi que ordenar alfabeticamente y quedarse con la ultima es
+    quedarse con la mas nueva.
+
+    **El prefijo se ancla con el guion bajo de ``_tilt``.** Sin el,
+    ``TV2_tilt*`` no coincide con nada mas pero ``TV2HAZ*`` si: el glob de
+    una variante cuyo nombre es prefijo de otra se tragaria las dos.
+    """
+    por_angulo = {}
+    for d in sorted(glob.glob(os.path.join(
+            ROOT, "data", "captures",
+            f"stereo_sim_studio{variante}_tilt*"))):
+        m = re.search(r"_tilt(\d+\.\d)_", os.path.basename(d) + "_")
+        if not m or not os.path.exists(os.path.join(d, "metadata.json")):
+            continue
+        por_angulo[float(m.group(1))] = d
+    return por_angulo
+
+
+def fila_de_angulo(carpeta, grados, desde):
+    """Una fila de barrido, o ``None`` si la captura no se deja medir."""
+    r = medir(carpeta, desde)
+    if r is None:
+        return None
+    img = cv2.imread(os.path.join(carpeta, "left.jpg"), cv2.IMREAD_GRAYSCALE)
+    n_lum, px_lum = luminarias_en_cuadro(img)
+    meta = json.load(open(os.path.join(carpeta, "metadata.json"),
+                          encoding="utf-8"))
+    return dict(
+        inclinacion_deg=grados,
+        direccion_haz=(meta.get("fixtures") or {}).get("tilt_dir"),
+        contraste=round(r["contraste"], 2),
+        contraste_todo_el_cable=round(r["contraste_todo"], 2),
+        ciego_pct=round(r["ciego_pct"], 2),
+        sobre_lampara_pct=round(r["sobre_lampara_pct"], 2),
+        fondo_medio=None if img is None else round(float(img.mean()), 3),
+        camaras=2 if os.path.exists(
+            os.path.join(carpeta, "right.jpg")) else 1,
+        luminarias_en_cuadro=n_lum,
+        px_quemados=px_lum,
+        captura=os.path.basename(carpeta))
+
+
+def control_de_inclinacion_cero(filas, tolerancia=1.0):
+    """A inclinacion 0 los tres barridos son la MISMA escena.
+
+    Es el control que sale gratis de haberlos renderizado sobre la misma
+    sala: a 0 grados no hay direccion que distinga a uno de otro, asi que
+    las tres filas tienen que dar la misma cifra. Si no la dan, el barrido
+    no esta midiendo la direccion del haz sino alguna otra diferencia que
+    se colo entre las variantes, y las tablas que salgan de ahi no
+    comparan lo que dicen comparar.
+
+    Imprime y devuelve ``True`` si cuadran. No aborta: la CSV ya esta
+    escrita y lo que hace falta es que quien la lea sepa que mirar.
+    """
+    cero = [f for f in filas if f["inclinacion_deg"] == 0.0]
+    if len(cero) < 2:
+        print("  control a 0 grados: solo hay "
+              f"{len(cero)} barrido con ese angulo, no se puede cruzar")
+        return True
+    vals = [f["contraste"] for f in cero]
+    desvio = max(vals) - min(vals)
+    detalle = ", ".join(f"{f['variante']} {f['contraste']:.2f}" for f in cero)
+    if desvio <= tolerancia:
+        print(f"  control a 0 grados: cuadran dentro de {desvio:.2f} "
+              f"niveles  ({detalle})")
+        return True
+    print(f"  control a 0 grados: NO CUADRAN, {desvio:.2f} niveles de "
+          f"diferencia  ({detalle})")
+    print("    a 0 grados las tres son la misma escena. Si difieren, el "
+          "barrido no esta midiendo la direccion del haz.")
+    return False
+
+
 def escribir(ruta, filas):
     with open(ruta, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(filas[0].keys()))
@@ -248,45 +339,35 @@ def main():
         os.makedirs(dcsv, exist_ok=True)
         escribir(os.path.join(dcsv, "medidas_familia.csv"), filas_familia)
 
-        # El barrido de inclinacion de las luminarias vive en carpetas
-        # ``..._tiltNNN.N_...``, el mismo formato que el roll y el sol, asi
-        # que se leen con la misma expresion.
-        #
-        # **Una fila por angulo, y la captura mas reciente.** Un angulo se
-        # renderiza mas de una vez: el barrido original salio con una sola
-        # camara y se repitio con las dos. Recorrer el glob sin agrupar
-        # metia las dos carpetas y daba dos filas del mismo angulo, que la
-        # tabla del capitulo 5 habria publicado como si fueran dos medidas.
-        # El nombre lleva la fecha al final, asi que ordenar alfabeticamente
-        # y quedarse con la ultima es quedarse con la mas nueva.
-        por_angulo = {}
-        for d in sorted(glob.glob(os.path.join(
-                ROOT, "data", "captures", "stereo_sim_studioTV2_tilt*"))):
-            m = re.search(r"_tilt(\d+\.\d)_", os.path.basename(d) + "_")
-            if not m or not os.path.exists(os.path.join(d, "metadata.json")):
-                continue
-            por_angulo[float(m.group(1))] = d
-
-        filas_inc = []
-        for grados, d in sorted(por_angulo.items()):
-            r = medir(d, args.desde)
-            img = cv2.imread(os.path.join(d, "left.jpg"), cv2.IMREAD_GRAYSCALE)
-            if r is None:
-                continue
-            n_lum, px_lum = luminarias_en_cuadro(img)
-            filas_inc.append(dict(
-                inclinacion_deg=grados,
-                contraste=round(r["contraste"], 2),
-                ciego_pct=round(r["ciego_pct"], 2),
-                sobre_lampara_pct=round(r["sobre_lampara_pct"], 2),
-                fondo_medio=None if img is None else round(float(img.mean()), 3),
-                camaras=2 if os.path.exists(
-                    os.path.join(d, "right.jpg")) else 1,
-                luminarias_en_cuadro=n_lum,
-                px_quemados=px_lum,
-                captura=os.path.basename(d)))
+        # El barrido publicado en el capitulo 5: la geometria TV2, cable de
+        # y = 2 a 20, inclinando siempre en la misma direccion.
+        filas_inc = [f for f in (
+            fila_de_angulo(d, g, args.desde)
+            for g, d in sorted(capturas_por_angulo("TV2").items()))
+            if f is not None]
         if filas_inc:
             escribir(os.path.join(dcsv, "medidas_inclinacion.csv"), filas_inc)
+
+        # Los tres barridos de DIRECCION, que son otra cosa y van a su
+        # propia CSV. Corren sobre la geometria del test de tres vias, con
+        # el cable de y = 5 a 23, porque inclinar en ``+y`` corre cada
+        # luminaria 3.78 m rio arriba y con el cable arrancando en 2.0 la
+        # primera caeria fuera de la sala. Mezclarlos con la tabla de
+        # arriba compararia dos escenas distintas como si fueran una.
+        #
+        # **La direccion se lee del metadata, no del nombre.** La variante
+        # dice a donde apunta en ``fixtures.tilt_dir``, asi que renombrar
+        # una variante no desalinea la columna.
+        filas_dir = []
+        for v in BARRIDOS_DIRECCION:
+            for g, d in sorted(capturas_por_angulo(v).items()):
+                f = fila_de_angulo(d, g, args.desde)
+                if f is not None:
+                    filas_dir.append(dict(variante=v, **f))
+        if filas_dir:
+            escribir(os.path.join(dcsv, "medidas_direccion_haz.csv"),
+                     filas_dir)
+            control_de_inclinacion_cero(filas_dir)
 
         filas_lux = []
         for v in args.variants.split(","):

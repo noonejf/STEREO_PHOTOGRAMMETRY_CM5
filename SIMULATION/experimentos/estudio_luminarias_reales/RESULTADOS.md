@@ -183,8 +183,17 @@ puede estar detras del cordon y brillar es una lampara en cuadro.
 
 **Con el cable a 1.5 m ese umbral ya no significa eso.** El piso entra en
 cuadro a 5.1 m, asi que detras del cordon hay molton iluminado y pasa de 20 por
-su cuenta. En TV2 el filtro descarta el 22 % del cable y sube el contraste de
-77.3 a 91.1; en la vista de costado descarta el 100 % y devuelve `nan`.
+su cuenta. En TV2RECTO, la recomendada, el filtro descarta el **22.2 %** del
+cable y sube el contraste de **92.4 a 112.9**; en TV2, la inclinada, descarta
+el 20.5 % y sube de 77.3 a 91.1; en la vista de costado descarta el 100 % y
+devuelve `nan`.
+
+Hasta el 27 de noviembre de 2026 esta linea decia que TV2 descartaba el 22 % y
+subia de 77.3 a 91.1, que es el porcentaje de una variante pegado al par de
+contraste de la otra. De aqui se copio al capitulo 5, que llamaba *recommended
+arrangement* a las cifras de la inclinada. Las cuatro cifras salen ahora de
+`medir_barrido.medir(..., 5.0)` sobre la captura que registra
+`medidas_familia.csv`, campo `sobre_lampara_pct`.
 
 Por eso se publican las dos: **cable entero** es lo que la mascara tiene que
 resolver de verdad, y **fondo oscuro** es la comparable con todo lo medido

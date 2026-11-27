@@ -57,8 +57,12 @@ import build_tv2_studio as S  # noqa: E402
 #: cordon no hay nada: una base sobre 20 niveles solo puede ser una lampara
 #: en cuadro. Con el cable a 1.5 m el piso entra en cuadro a 5.1 m, asi que
 #: lo que queda detras es molton iluminado y pasa de 20 por su cuenta. En
-#: TV2 el filtro descarta el 22 % del cable y sube el contraste de 77.3 a
-#: 91.1, y en la vista de costado descarta el 100 % y devuelve ``nan``.
+#: TV2RECTO, la recomendada, el filtro descarta el 22.2 % del cable y sube
+#: el contraste de 92.4 a 112.9; en TV2, la inclinada, descarta el 20.5 % y
+#: sube de 77.3 a 91.1; en la vista de costado descarta el 100 % y devuelve
+#: ``nan``. Las dos primeras cifras estuvieron cruzadas aqui hasta el 27 de
+#: noviembre de 2026, con el 22 % de una pegado al par de contraste de la
+#: otra, y de aqui se copiaron al capitulo 5 y a RESULTADOS.md.
 #:
 #: Por eso es un parametro de ``medir`` y no una constante escondida, y por
 #: eso ``medir`` devuelve las dos cifras: ``contraste`` sobre el tramo de
