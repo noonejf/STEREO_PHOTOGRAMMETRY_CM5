@@ -158,8 +158,8 @@ concentra su flujo en un cono y un panel lo reparte en un hemisferio.
 ## Lo que Jose ya respondio, 24 de noviembre
 
 - **Fecha: viernes 11 de diciembre.** El jueves 10 no es posible, Jose y
-  Neils solo tienen libre el viernes. Pedido a Luis en
-  `correo_luis_cierre_viernes11.md`.
+  Neils solo tienen libre el viernes. Pedido a Luis por correo el 24 de
+  noviembre, sin respuesta al 27.
 - **Largo del estudio: de 26 a 30 m**, a confirmar con Luis.
 - **El piso es de madera**, asi que la tela negra pasa de recomendable a
   obligatoria. Hay que confirmar si la tela la pone el estudio.
