@@ -70,13 +70,22 @@ jfsifuentesg@pucp.edu.pe
 
 ## Qué llevar a la reunión
 
-La presentación está en `Documentation/presentacion_luis_tv2.pptx`. Las cuatro
-cosas que hay que salir sabiendo, y que el correo deja sin preguntar a
-propósito:
+La presentación está en `Documentation/presentacion_luis_tv2.pptx`, **rehecha
+el 27 de noviembre con las luminarias reales**. El cuerpo del correo de arriba
+es anterior a la respuesta de Luis del 23 y todavía pregunta por las
+luminarias; si se vuelve a enviar algo, esa viñeta sobra.
+
+Lo que hay que salir sabiendo ya no son cuatro cosas sino estas, porque la
+respuesta del 23 cerró las demás:
 
 | dato | por qué decide algo |
 |------|---------------------|
-| marca y modelo de la luminaria | sin eso no se puede verificar el parpadeo, y una luminaria que parpadee deja bandas en la imagen y la medición se pierde |
-| cuántas unidades iguales hay | la simulación usa doce; con menos hay que recalcular la potencia y la uniformidad |
-| largo útil del estudio | el cable simulado mide 24.5 m y el cuarto 30 m; es la cota que decide todo lo demás |
-| altura de parrilla y puntos de anclaje a 5 m | los dos extremos del cable tienen que quedar a esa altura, separados 24.5 m |
+| la fecha, viernes 11 de diciembre | es el único día que Jose y Neils tienen libre completo |
+| si el estudio pone el molton, unos 20 x 3 m | con el piso de madera desnudo el fondo del cuadro se triplica, de 17.5 a 50.2 niveles |
+| si tienen el STORM 1200x Reflector Kit, los de 15 y 30 grados | las STORM solo traen el de 45 en la caja, y con el de 30 habría más margen |
+| largo útil del estudio | el cable mide 18 m y la fila de luminarias 18 m también; es la cota que decide todo lo demás |
+| el trámite y con qué técnico se coordinan las luces | hay que pedirle las cuatro STORM en High-Speed y a 5600 K, y las cinco apuntando rectas hacia abajo |
+
+**Ya resuelto, no se pregunta:** marca y modelo (4 STORM 1200x y 2 LS 1200d
+Pro, de los que usamos 5), el parpadeo (verificado en las fichas), la parrilla
+(hay, no llevamos trípodes) y la energía (7.64 kW, el estudio maneja más).

@@ -11,9 +11,21 @@ presentacion existe para que en media hora entienda que vamos a montar, cuanto
 espacio y cuanta luz hace falta, y que decisiones necesitamos de su lado. Por
 eso casi no hay texto y casi todo son imagenes del montaje simulado.
 
+**Rehecha el 27 de noviembre de 2026 con las luminarias reales.** La version
+anterior mostraba doce paneles de 1 x 1 m y 24.5 m de cable a 5 m de altura,
+que eran una suposicion nuestra. El 23 de noviembre Luis contesto que el TV2
+tiene **dos Aputure LS 1200d Pro y cuatro STORM 1200x**, y eso cambio el
+montaje entero: cinco proyectores de cono de 45 grados a 6.0 m, 18 m de cable
+a 1.5 m del piso y molton negro obligatorio. El plan esta en
+``Documentation/plan_sesion_tv2_luminarias.md`` y lo medido en
+``SIMULATION/experimentos/estudio_luminarias_reales/RESULTADOS.md``.
+
+**No inventes cifras aqui.** Cada numero de estas laminas sale de uno de esos
+dos archivos. Si cambia el montaje, se cambian alli primero.
+
 Las imagenes salen de ``SIMULATION/experimentos/``, que se regeneran con
-``render_escenario.py`` y con el barrido del sol. Si una falta, el guion lo
-dice y sigue con el resto en vez de reventar.
+``render_escenario.py`` y con ``render_studio_iterations.py``. Si una falta, el
+guion lo dice y sigue con el resto en vez de reventar.
 """
 from __future__ import annotations
 
@@ -22,12 +34,13 @@ import os
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
-from pptx.util import Emu, Inches, Pt
+from pptx.util import Inches, Pt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ESC = os.path.join(ROOT, "SIMULATION", "experimentos", "escenario")
-SOL = os.path.join(ROOT, "SIMULATION", "experimentos", "sol_orbita")
-ROLL = os.path.join(ROOT, "SIMULATION", "experimentos", "roll_360_estudio")
+REAL = os.path.join(ROOT, "SIMULATION", "experimentos",
+                    "estudio_luminarias_reales")
+VISTAS = os.path.join(REAL, "vistas")
 SALIDA = os.path.join(ROOT, "Documentation", "presentacion_luis_tv2.pptx")
 
 FONDO = RGBColor(0x12, 0x14, 0x18)
@@ -103,6 +116,12 @@ def imagen(slide, ruta, x, y, ancho=None, alto=None):
     return slide.shapes.add_picture(ruta, x, y, **kw)
 
 
+def rotulo(slide, x, y, w, cadena, color=TINTA):
+    """Titulillo centrado bajo una imagen de una tira."""
+    texto(slide, x, y, w, Inches(0.45), cadena, tam=14, color=color,
+          alineado=PP_ALIGN.CENTER)
+
+
 def pie(slide, cadena):
     texto(slide, Inches(0.62), Inches(6.92), Inches(12.1), Inches(0.4),
           cadena, tam=11, color=GRIS)
@@ -122,19 +141,20 @@ def construir():
 
     # ---------------------------------------------------------- 1. portada
     s = nueva(prs)
-    imagen(s, os.path.join(ESC, "estudio_tres_cuartos.png"),
-           Inches(5.6), Inches(1.35), ancho=Inches(7.5))
+    imagen(s, os.path.join(ESC, "tv2_tres_cuartos.png"),
+           Inches(5.95), Inches(1.6), ancho=Inches(7.1))
     texto(s, Inches(0.7), Inches(1.6), Inches(5.0), Inches(0.5),
           "PROYECTO LINKU", tam=14, color=NARANJA, negrita=True)
     texto(s, Inches(0.7), Inches(2.1), Inches(5.0), Inches(2.0),
-          "Medicion de un cable\nen tres dimensiones", tam=34, negrita=True)
+          "Medicion de un cable\nen tres dimensiones", tam=32, negrita=True)
     texto(s, Inches(0.7), Inches(3.9), Inches(4.8), Inches(1.4),
           "Que queremos montar en el estudio,\ny que necesitamos de ustedes",
           tam=17, color=GRIS)
     texto(s, Inches(0.7), Inches(5.6), Inches(5.0), Inches(1.2),
           "PUCP / APSCO\nNoviembre de 2026", tam=13, color=GRIS)
-    pie(s, "Imagen: el montaje simulado en Blender, con las medidas reales "
-           "del estudio. El cable va dibujado mas grueso para que se vea.")
+    pie(s, "El montaje simulado en Blender, ya con las cinco luminarias que "
+           "usted nos confirmo el 23 de noviembre. El cable va dibujado mas "
+           "grueso para que se vea.")
 
     # ------------------------------------------------- 2. que es el proyecto
     s = nueva(prs)
@@ -148,10 +168,11 @@ def construir():
          "cuanto se curva, a que distancia esta cada tramo."),
         ("Antes de volar hay que probarlo", " en tierra, y hace falta un "
          "espacio largo, oscuro y con luz controlada. De ahi el estudio."),
-        ("Ya esta todo simulado", ". Lo que viene en las siguientes laminas "
-         "son imagenes de esa simulacion, hecha con las medidas de TV2."),
-    ])
-    imagen(s, os.path.join(ESC, "estudio_elevacion.png"),
+        ("Ya esta simulado con SUS luminarias", ". Rehicimos la simulacion "
+         "con las cuatro STORM 1200x y la LS 1200d Pro en cuanto nos paso "
+         "los modelos."),
+    ], tam=16)
+    imagen(s, os.path.join(ESC, "tv2_elevacion.png"),
            Inches(6.3), Inches(2.1), ancho=Inches(6.6))
     pie(s, "Vista de perfil del estudio simulado. Alturas y distancias "
            "reales; el grosor del cable, no.")
@@ -159,102 +180,133 @@ def construir():
     # ------------------------------------------------------- 3. el montaje
     s = nueva(prs)
     titulo(s, "El montaje", "Lo que ocuparia el estudio durante la sesion")
-    imagen(s, os.path.join(ESC, "estudio_planta.png"),
+    imagen(s, os.path.join(ESC, "tv2_planta.png"),
            Inches(0.62), Inches(1.75), ancho=Inches(8.1))
-    vinetas(s, Inches(9.0), Inches(1.95), Inches(3.9), [
-        ("24.5 m", " de cable tendido a lo largo del estudio"),
-        ("5 m de altura", " en los dos extremos del cable"),
-        ("12 luminarias", " en fila sobre el cable, a 7 m"),
-        ("2 camaras", " juntas, en un extremo"),
+    vinetas(s, Inches(9.0), Inches(1.9), Inches(3.9), [
+        ("18 m de cable", " tendido a lo largo del estudio"),
+        ("A 1.5 m del piso", ", asi se monta a mano y sin andamio"),
+        ("5 luminarias a 6.0 m", ", una cada 4.5 m: las 4 STORM 1200x y "
+         "1 LS 1200d Pro, colgadas de la parrilla"),
+        ("2 camaras", " juntas, en un extremo del cable"),
+        ("Molton negro en el piso", ", unos 20 x 3 m bajo el cable"),
         ("3 a 4 horas", " de ocupacion, montaje y desmontaje incluidos"),
         ("Oscuridad", ": el resto del estudio sin luz durante la medicion"),
-    ], tam=16)
-    pie(s, "Vista en planta. Las luminarias tapan el cable porque van justo "
-           "encima de el.")
+    ], tam=15, salto=Pt(8))
+    pie(s, "Vista en planta. Los circulos son la huella de cada cono de 45 "
+           "grados sobre el cable: por eso van una cada 4.5 m y no mas "
+           "separadas.")
 
     # --------------------------------------------- 4. lo que ve la camara
     s = nueva(prs)
     titulo(s, "Lo que ve la camara",
-           "Un hilo muy fino sobre fondo negro, y nada mas")
-    imagen(s, os.path.join(SOL, "fig_cuadro_sol_45.jpg"),
-           Inches(0.62), Inches(1.8), ancho=Inches(7.6))
-    vinetas(s, Inches(8.5), Inches(2.0), Inches(4.4), [
-        ("El cable ocupa 1 o 2 pixeles", " de ancho en la imagen. A 24 m es "
-         "menos de un pixel."),
+           "Un hilo muy fino sobre fondo negro, y el piso iluminado detras")
+    imagen(s, os.path.join(VISTAS, "TV2RECTO_left.jpg"),
+           Inches(0.62), Inches(1.75), ancho=Inches(6.8))
+    vinetas(s, Inches(7.7), Inches(2.0), Inches(5.2), [
+        ("El cable ocupa 1 o 2 pixeles", " de ancho en la imagen. Es el hilo "
+         "claro que cruza el cuadro."),
         ("Por eso la luz decide todo", ". Si el cable no resalta contra el "
          "fondo, no hay nada que medir."),
+        ("Las manchas de abajo son el piso", ", una por luminaria. Ese fondo "
+         "es lo que el molton negro tiene que bajar."),
         ("La imagen esta aclarada", " para esta lamina. El archivo original "
          "es mas oscuro, y asi esta bien: la camara lo ve de sobra."),
-    ], tam=16)
-    pie(s, "Render de la simulacion, camara izquierda, 4056 x 3040.")
+    ], tam=15, salto=Pt(9))
+    pie(s, "Render de la simulacion con las cinco luminarias reales, camara "
+           "izquierda, 4056 x 3040, reducido y aclarado con gamma 0.42.")
 
-    # ------------------------------------------- 5. por que la luz importa
+    # ------------------------------------ 5. por que la fila va tan arriba
     s = nueva(prs)
-    titulo(s, "Por que insistimos tanto con la luz",
-           "El mismo cable, la misma camara, y solo cambia de donde llega "
-           "la luz")
-    imagen(s, os.path.join(SOL, "fig_45_contra_180.jpg"),
-           Inches(0.62), Inches(1.85), ancho=Inches(12.1))
-    texto(s, Inches(0.62), Inches(5.75), Inches(12.1), Inches(1.0),
-          "A la izquierda el cable se ve completo. A la derecha, con la luz "
-          "llegando desde el otro lado, nueve metros de cable simplemente no "
-          "estan. No es falta de potencia: es la direccion.",
-          tam=16, color=TINTA)
-    pie(s, "Simulacion con una sola fuente, tipo sol. Recorte del centro del "
-           "cuadro, con el brillo realzado igual en las dos.")
+    titulo(s, "Por que la fila va a 6 m y no justo encima del cable",
+           "No es cuestion de potencia, es si las huellas de los conos se "
+           "tocan")
+    imagen(s, os.path.join(REAL, "fig_cuarto_lux.png"),
+           Inches(0.62), Inches(1.95), ancho=Inches(8.6))
+    vinetas(s, Inches(9.45), Inches(2.0), Inches(3.45), [
+        ("Un cono de 45 grados a 0.5 m", " del cable ilumina un circulo de "
+         "medio metro y deja el resto negro: es la curva roja, con picos de "
+         "cien mil lux y valles de uno."),
+        ("A 6.0 m las huellas se solapan", " y el peor punto del cable "
+         "queda en 4 400 lux, que es el 123 % de lo que necesitamos."),
+        ("Por eso el cable baja a 1.5 m", ", para que quepan los 4.5 m de "
+         "separacion bajo una parrilla de 10 m."),
+    ], tam=14, salto=Pt(9))
+    pie(s, "Modelo de fuente puntual con las candelas de la ficha de cada "
+           "luminaria. El render de Cycles entrega un 30 % mas, asi que esta "
+           "curva es la cota pesimista.")
 
-    # --------------------------------------------------------- 6. lo medido
+    # ------------------------------------------ 6. las luminarias apuntan
     s = nueva(prs)
-    titulo(s, "Esto ya esta medido, no es una impresion",
-           "Dieciseis posiciones de la luz alrededor del cable")
-    imagen(s, os.path.join(SOL, "fig_contraste_azimut.png"),
-           Inches(0.62), Inches(1.72), alto=Inches(4.95))
-    vinetas(s, Inches(9.2), Inches(2.0), Inches(3.7), [
-        ("Solo un cuarto de vuelta sirve", ". Entre 0 y 67 grados el cable "
-         "se ve entero."),
-        ("Fuera de ahi se pierde", " entre el 10 % y el 40 % del cable."),
-        ("Una fila de luminarias lo arregla", ", y es justo lo que el "
-         "estudio tiene: muchas fuentes repartidas a lo largo, no una sola."),
-    ], tam=15)
-    pie(s, "Contraste del cable contra el fondo, en niveles de gris. Las "
-           "barras rojas marcan el tramo que se vuelve invisible.")
+    titulo(s, "Las luminarias apuntan rectas hacia abajo",
+           "Es la unica instruccion de montaje que no es obvia, y esta "
+           "medida")
+    ancho = Inches(3.9)
+    for i, (archivo, rot) in enumerate([
+            ("tilt000.0_left.jpg", "Vertical, contraste 112.9"),
+            ("tilt030.0_left.jpg", "Inclinado 30, pierde 13 %"),
+            ("tilt050.0_left.jpg", "Inclinado 50, pierde 28 %")]):
+        x = Inches(0.62 + i * 4.04)
+        imagen(s, os.path.join(VISTAS, archivo), x, Inches(1.95), ancho=ancho)
+        rotulo(s, x, Inches(4.95), ancho, rot,
+               color=NARANJA if i == 0 else TINTA)
+    vinetas(s, Inches(0.62), Inches(5.5), Inches(12.1), [
+        ("Cada luminaria va justo encima del tramo que ilumina.",
+         " Inclinar el haz cuesta entre el 3 y el 42 % del contraste del "
+         "cable segun el angulo, y no compra luz: la pone en una cara del "
+         "cable que la camara no mira."),
+        ("Pasado 30 grados empiezan a entrar bocas de luminaria al cuadro.",
+         " Son los puntos blancos de la tercera imagen, y donde cae uno la "
+         "medicion de ese tramo se pierde."),
+    ], tam=14, salto=Pt(6))
+    pie(s, "Barrido completo de 0 a 60 grados, misma escena y misma "
+           "potencia. El conteo de bocas se hace sobre el render completo: en "
+           "estas copias reducidas solo se ven las mas brillantes.")
 
-    # --------------------------------------------- 7. el estudio ya simulado
+    # ----------------------------------------------------------- 7. el piso
     s = nueva(prs)
-    titulo(s, "Y el estudio tambien esta simulado",
-           "Las doce luminarias, vistas desde la camara, en 16 posiciones")
-    imagen(s, os.path.join(ROLL, "pliego_16_angulos.jpg"),
-           Inches(3.57), Inches(1.78), alto=Inches(4.6))
-    pie(s, "Cada cuadro es una posicion distinta de la fila de luminarias "
-           "respecto a la camara. En dos de las dieciseis una luminaria "
-           "queda justo detras del cable, marcadas en rojo, y ahi la "
-           "medicion se pierde. Es la unica restriccion de montaje que sale "
-           "de esto.")
+    titulo(s, "El piso de madera es el problema, no la pared",
+           "La misma escena, lo unico que cambia es que hay tela negra o no")
+    ancho = Inches(5.9)
+    imagen(s, os.path.join(VISTAS, "TV2_left.jpg"),
+           Inches(0.62), Inches(1.9), ancho=ancho)
+    imagen(s, os.path.join(VISTAS, "TV2MADERA_left.jpg"),
+           Inches(6.82), Inches(1.9), ancho=ancho)
+    rotulo(s, Inches(0.62), Inches(6.3), ancho,
+           "Con molton negro: fondo medio 17.5 niveles", color=NARANJA)
+    rotulo(s, Inches(6.82), Inches(6.3), ancho,
+           "Madera desnuda: fondo medio 50.2 niveles")
+    pie(s, "El fondo se triplica. No es que el cable se vea menos, es que "
+           "hay el triple de fondo claro que descartar antes de llegar a el. "
+           "Por eso pedimos cubrir el piso: unos 20 x 3 m bajo el cable. El "
+           "par con y sin tela se renderizo con el haz inclinado 40 grados, "
+           "de ahi la boca de luminaria que se ve arriba en las dos.")
 
     # ------------------------------------------------- 8. lo que pedimos
     s = nueva(prs)
     titulo(s, "Lo que necesitamos definir con ustedes",
            "Son cuatro cosas, y con media hora alcanza")
-    vinetas(s, Inches(0.62), Inches(2.1), Inches(6.0), [
-        ("1. El espacio y la fecha.", " Tres o cuatro horas, en las primeras "
-         "semanas de diciembre."),
-        ("2. Las luminarias.", " Cuales hay, cuantas unidades iguales, y la "
-         "marca y modelo exactos."),
-        ("3. El tramite.", " Que documento presentamos, a quien y quien "
-         "autoriza."),
-        ("4. La operacion.", " Si las luces las maneja un tecnico del "
-         "estudio y con quien se coordina."),
-    ], tam=17)
-    vinetas(s, Inches(7.1), Inches(2.1), Inches(5.8), [
-        ("Por que la marca y el modelo.", " Necesitamos saber si la "
-         "luminaria parpadea. Trabajamos con tiempos de exposicion del orden "
-         "del ciclo de la red, y una luz que parpadee deja bandas en la "
-         "imagen y la medicion se pierde. Con el modelo exacto lo "
-         "verificamos nosotros en la hoja del fabricante."),
-        ("Por que cuantas unidades.", " La simulacion usa doce. Con menos se "
-         "puede, pero hay que rehacer el calculo de potencia y de "
-         "uniformidad antes de la sesion, no durante."),
-    ], tam=15)
+    vinetas(s, Inches(0.62), Inches(2.0), Inches(6.0), [
+        ("1. La fecha.", " Proponemos el viernes 11 de diciembre, tres o "
+         "cuatro horas. Es el unico dia que el equipo tiene libre completo."),
+        ("2. El molton.", " Necesitamos cubrir el piso de madera, unos "
+         "20 x 3 m. Lo tiene el estudio o lo llevamos nosotros?"),
+        ("3. El kit de reflectores de las STORM.", " Las STORM traen solo el "
+         "de 45 grados en la caja. Tienen tambien los de 15 y 30?"),
+        ("4. El tramite y la operacion.", " Que documento presentamos, a "
+         "quien y quien autoriza, y con que tecnico del estudio se coordina "
+         "el manejo de las luces."),
+    ], tam=16, salto=Pt(12))
+    vinetas(s, Inches(7.1), Inches(2.0), Inches(5.8), [
+        ("Lo que ya quedo resuelto con su respuesta del 23.",
+         " Marca y modelo los tenemos, y con las fichas verificamos lo que "
+         "nos faltaba: ninguna de las dos parpadea a nuestros tiempos de "
+         "exposicion. Hay parrilla, asi que no llevamos tripodes. Y la "
+         "energia alcanza de sobra, son 7.6 kW."),
+        ("Lo unico que pedimos al tecnico el dia de la sesion.",
+         " Las cuatro STORM en modo High-Speed y a 5600 K, para igualar a la "
+         "LS, que es de temperatura fija. Sin difusores ni softbox, y las "
+         "cinco apuntando rectas hacia abajo."),
+    ], tam=14, salto=Pt(12))
 
     # -------------------------------------------------------- 9. el cierre
     s = nueva(prs)
