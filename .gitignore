@@ -78,6 +78,12 @@ Thumbs.db
 # --- Archivos de Log y Temporales ---
 *.log
 *.tmp
+# Word, Excel y PowerPoint dejan un archivo de bloqueo de unos 165 bytes
+# junto a cada documento abierto, con el nombre de quien lo tiene tomado.
+# Se borra al cerrar el programa, pero mientras tanto sale en git status y
+# en el panel de cambios de VSCode. Aparece cada vez que alguien abre
+# Documentation/presentacion_luis_tv2.pptx.
+~$*
 
 # --- Datos capturados (pesados) ---
 # Nota: data/captures/ y data/calibration/ ya tienen archivos versionados
