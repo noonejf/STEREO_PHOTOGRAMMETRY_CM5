@@ -1,131 +1,102 @@
 # Posts for the ISSP, the camera payload
 
-Cinco posts en el registro del que publico Alvaro sobre el star tracker:
+Tres posts en el registro del que publico Alvaro sobre el star tracker:
 alrededor de 150 palabras, lenguaje llano, una idea por post y un gancho al
-siguiente. Ingles, sin guiones largos, sin numeros que sean un resultado.
+siguiente. Ingles, sin guiones largos, con un solo resultado, de simulacion, en el post 3.
 
-**La version con imagenes es el PDF:**
-`Documentation/Posts_ISSP/pdf/Posts_ISSP.pdf`, que trae cada post con la
-figura que lo acompana y un pie de foto sugerido. Las figuras las arman
-`tools/armar_figuras_posts.py` y `tools/foto_gui_posts.py`, y se compila con
-`.\compilar.ps1 "Documentation\Posts_ISSP"`. Este archivo es solo el texto.
+Las figuras son ilustraciones: `tools/render_ilustraciones_posts.py` las
+renderiza del CAD y `tools/rotular_ilustraciones_posts.py` las rotula. La del
+post 1 es un recorte de la Figure 5.5 del D5. `Posts_ISSP/pdf/Posts_ISSP.pdf`
+es la version ANTERIOR, de cinco posts, y no se copia de ahi.
 
-**Dos cosas que arreglar antes de publicar.** El primero dice *the second of
-our three instruments*: cambia el ordinal si el tuyo va tercero. Y aqui no se
-nombra la universidad, el estudio ni los socios, asi que agrega lo que el
-grupo haya acordado decir en publico.
-
-**Lo que estos posts dejan fuera a proposito**, para poder defender la
-eleccion: ninguna cifra de exactitud, ningun puntaje de contraste ni de
-segmentacion, nada de la calibracion, ni el largo del tether, ni la
-separacion entre satelites, ni numeros de parte, precios, proveedores ni
-fechas. La unica excepcion es la figura del post 1, que es del entregable D5
-y trae escritos la base de 100 mm y el campo de vision.
+**Lo que estos posts dejan fuera a proposito:** la calibracion, la separacion
+entre satelites, el nombre del estudio, marcas, precios y la fecha de la sesion.
+El error de longitud del post 3 sale de `SIMULATION/CASOS_COMPARACION.md`, casos
+6 y 7, escena de doce paneles y cable tenso; el 42 % de contraste sale de
+`estudio_luminarias_reales/RESULTADOS.md`. Las dos cosas son simulacion.
 
 ---
 
 ## Post 1, que es el instrumento
 
-Hi everyone! Here is the second of our three instruments: the stereo camera
-payload.
+Hi everyone! Meet our stereo camera instrument, one of the three in our payload.
 
-Its job is to measure a cable. Two satellites fly joined by a thin tether, and
-somebody has to know what that tether is actually doing up there: how long it
-is, whether it is straight or sagging, how far it reaches away from us. Our
-instrument answers that with two cameras and no contact, which is the only way
-to measure something you cannot touch and must not disturb.
+How do you measure a thin cable in space without touching it?
 
-The prototype is a Raspberry Pi Compute Module 5 with two 12 MP camera
-modules, an 8 mm lens on each, and a machined support that holds both cameras
-and the computer as one rigid piece. Rigid matters more than it sounds: the
-whole measurement comes from the small difference between the two images, so
-if the cameras move with respect to each other, the measurement moves with
-them.
+A cable joining two satellites can be straight, slack, curved or tangled. GNSS
+can tell you how far apart the satellites are, but not what the cable between
+them is doing. Our instrument is designed to recover that missing shape.
 
-Next post: why a cable is the hardest thing you can hand to a stereo camera.
+It looks at the cable with two cameras, side by side. Each sees it from a
+slightly different place, and that small difference is what lets us compute
+depth and rebuild the cable as a curve in 3D.
 
-## Post 2, por que un cable es dificil
+Our lab prototype uses two 12 MP cameras with 8 mm lenses, a Raspberry Pi
+Compute Module 5, and a rigid 3D-printed support. Rigid matters: if one camera
+shifts relative to the other after calibration, so does the measurement.
 
-Stereo vision measures distance the way your eyes do. Find the same point in
-both images, see how much it shifted between them, and the shift gives you the
-depth. The whole method rests on being able to say *the same point*.
+What would you want to know about a cable in orbit: its length, its shape, or
+how it moves?
 
-A bare cable will not let you. Slide a few centimetres along it and the image
-does not change: same brightness, same width, same everything. The two patches
-below come from one photograph of ours, hundreds of pixels apart along the
-cable, and nothing in either of them says which part of the cable it came
-from. Feature-based methods go looking for exactly that kind of distinctive
-patch, find nothing to hold on to, and either fail or quietly return noise.
+Next: why a plain cable is so hard for stereo vision.
 
-Distance makes it worse. At the ranges we care about the tether is one or two
-pixels wide, so there is no shape left to work with, only a faint line on a
-dark background.
+#ISSSP2026 #CubeSat #StereoVision #SpaceScience
 
-Next post: what we do instead of matching points.
+Imagen: `Posts_ISSP/figures/fig_post1_rig.png`.
 
-## Post 3, medir una curva y no puntos
+## Post 2, el problema y la idea
 
-If you cannot match points on a cable, match the cable itself.
+Hi everyone! A small challenge: look at patches A and B. Which part of the cable
+does each one come from?
 
-Our pipeline treats the tether as one continuous curve instead of a cloud of
-features. We separate it from the background in both images, find its two
-ends, and trace the path between them, which is the hard part: a hanging
-cable crosses in front of itself, and at every crossing the software has to
-work out which two branches are the same strand passing through. Then, point
-by point along the traced curve, we triangulate. The same place on the cable,
-seen from two cameras a known distance apart, gives one position in 3D.
+Hard to say, and that is our problem.
 
-What comes out is not a pretty point cloud. It is a short list of numbers
-about the tether: how long it is measured along its own curve, how straight
-it is, how far it reaches in depth.
+Stereo vision needs to find *the same point* in both images. A building makes
+that easy: corners, windows, texture. A plain cable looks the same everywhere.
+When we gave standard photogrammetry software only the isolated cable, it
+produced no 3D model at all.
 
-Next post: teaching software to find a cable that is a few pixels wide.
+So we stopped matching points and started matching the whole curve.
 
-## Post 4, encontrar el cable
+We separate the cable from the background in both images, find its two ends and
+trace the path between them. Then we walk along both curves together, pair them
+by how far along we are, and compute depth at each step.
 
-Before anything can be measured, the cable has to be separated from
-everything else in the frame, and at the distances we work at it is only a few
-pixels wide. A hand-tuned threshold does this well in the frame you tuned it
-on and badly in the next one.
+There is a catch: both cameras must see the same two ends. If one is hidden, the
+result can be wrong without any obvious sign. Detecting that is work ahead.
 
-So we trained a model for it instead. It is not deep learning: it is a
-classical machine learning classifier that looks at each pixel through a
-handful of descriptors, its colour and how much its neighbourhood looks like a
-thin ridge, which is the same kind of detector used to find blood vessels in
-medical images. It runs on a laptop in seconds and needs no GPU.
+What comes out is not a dense 3D model, but a description of the cable: its
+length, how straight it is, how it bends.
 
-The interesting part was the training data. Hand-labelled frames of a real
-cable are slow to produce, so we wrote a generator that draws synthetic
-scenes with the cable in a known position, and trained on those plus a few
-real ones.
+How does your team check a result that looks right but might not be?
 
-Next post: how we test any of this on the ground.
+#ISSSP2026 #CubeSat #StereoVision #ComputerVision
 
-## Post 5, probarlo en la oscuridad
+Imagen: `Posts_ISSP/figures/fig_post2_problem_solution.png`.
 
-In orbit this instrument works in the dark, with the Sun as the only lamp and
-in a direction nobody gets to choose. That is hard to argue about from a desk,
-so we test it in a blacked out television studio, with the cable strung across
-the room and professional film fixtures standing in for the Sun.
+## Post 3, el cuarto grande
 
-One thing we did not expect to spend time on: where to point the lamps. A
-spotlight aimed at a thin cable across many metres lights a bright patch and
-leaves the rest dark, and the direction it comes from decides whether the
-camera sees a lit cable or a silhouette. Rather than find that out on the day,
-we rebuilt the studio in a renderer, with the real fixtures and their real
-beam angles, and tried the arrangements there first. The simulation lives
-inside the same application that processes the real frames, so the pictures
-and the numbers sit next to each other.
+Hi everyone! How do you test a space camera without going to space? We started
+with a small dark box. Our next step is a whole room.
 
-The session itself is coming. We will report what the instrument measured, and
-where the simulation turned out to be wrong.
+The plan: 18 metres of thin cable in a dark studio, our two cameras at one end,
+and five film lights above it playing the Sun.
 
----
+That session is still ahead, so we built the room in Blender first, with the
+lights the studio actually has. It already changed our plan. We used to tilt the
+lights towards the cameras. In simulation, pointing them straight down works
+better: tilting by 60 degrees costs 42% of the cable's contrast.
 
-## Si hace falta un sexto
+We also ran our software on a simulated taut cable, in an earlier version of
+the studio and in orbit. The length error was 9.4% in one and 9.1% in the other,
+inside our 10% target. On that test, the room stands in for orbit very well.
 
-Calibracion: que el error de reproyeccion no es una medida de calidad sino el
-residuo que el optimizador acaba de minimizar, y que un tablero casi de frente
-no permite recuperar la distancia focal por mucho que se repita la toma. La
-imagen seria `charuco_board_5x7.png` o una captura de la calibracion guiada
-pidiendo la pose siguiente.
+It is encouraging, but it is still simulation: no sensor noise, perfect
+calibration. And wavy cables are not there yet, with larger errors.
+
+The room will tell us how much of this survives reality. What would you test
+first?
+
+#ISSSP2026 #CubeSat #Blender #SpaceScience
+
+Imagen: `Posts_ISSP/figures/fig_post3_studio.png`.
