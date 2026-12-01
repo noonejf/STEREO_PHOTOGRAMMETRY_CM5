@@ -11,7 +11,8 @@ import numpy as np
 from pathlib import Path
 from PyQt5.QtWidgets import (QApplication, QMainWindow, QDialog, QWidget, QVBoxLayout,
                              QHBoxLayout, QLabel, QSlider, QPushButton, QComboBox,
-                             QGroupBox, QGridLayout, QFileDialog, QSizePolicy)
+                             QGroupBox, QGridLayout, QFileDialog, QScrollArea,
+                             QSizePolicy)
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QImage, QPixmap
 
@@ -114,7 +115,7 @@ class EdgeDetectionTuner(QDialog):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Cable Edge Detection Tuner")
-        self.setGeometry(100, 100, 1400, 900)
+        self._encajar_en_pantalla(1400, 900)
         self.setStyleSheet(_DARK_QSS)
 
         # Cargar imagen por defecto
@@ -172,13 +173,55 @@ class EdgeDetectionTuner(QDialog):
         if self.original_img is not None:
             self.update_detection()
 
+    def _encajar_en_pantalla(self, ancho, alto):
+        """Abre con ese tamano, o con el que la pantalla permita.
+
+        El tamano pedido, 1400 x 900, no cabe en un portatil de 1366 x 768
+        ni en uno de 1600 x 900 una vez descontada la barra de tareas. Con
+        ``setGeometry`` fijo el dialogo nacia mas alto que el escritorio y
+        su parte de abajo quedaba fuera, sin manera de arrastrarlo hacia
+        arriba mas alla del borde.
+
+        ``availableGeometry`` ya descuenta la barra de tareas, y el 2 % de
+        margen evita que el marco de la ventana sobresalga. Si la pantalla
+        da de sobra, queda el tamano de siempre.
+        """
+        pantalla = QApplication.primaryScreen()
+        if pantalla is None:
+            self.setGeometry(100, 100, ancho, alto)
+            return
+        libre = pantalla.availableGeometry()
+        w = min(ancho, int(libre.width() * 0.98))
+        h = min(alto, int(libre.height() * 0.98))
+        self.resize(w, h)
+        self.move(libre.left() + (libre.width() - w) // 2,
+                  libre.top() + (libre.height() - h) // 2)
+
     def setup_ui(self):
         """Configurar interfaz de usuario"""
         main_layout = QHBoxLayout(self)
 
-        # Panel izquierdo - Controles
+        # Panel izquierdo - Controles, DENTRO DE UN SCROLL.
+        #
+        # La columna de controles mide unos 1100 px de alto con todos los
+        # grupos desplegados, y el ultimo widget de todos es "Apply and
+        # Continue Processing", que es como se sale de este dialogo hacia
+        # el resto del procesamiento. En una pantalla de portatil, 768 o
+        # 800 px de alto util, ese boton quedaba por debajo del borde y no
+        # habia forma de llegar a el: ni scroll, ni atajo, ni redimensionar
+        # servia, porque el dialogo ya estaba mas alto que la pantalla.
+        # Medido en la laptop de Jose el 1 de diciembre de 2026.
         controls_panel = self.create_controls_panel()
-        main_layout.addWidget(controls_panel, stretch=1)
+        controls_scroll = QScrollArea()
+        controls_scroll.setWidget(controls_panel)
+        controls_scroll.setWidgetResizable(True)
+        controls_scroll.setFrameShape(QScrollArea.NoFrame)
+        # Horizontal nunca: la columna se adapta de ancho, y una barra
+        # horizontal aqui solo roba alto.
+        controls_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        controls_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        controls_scroll.setMinimumWidth(controls_panel.sizeHint().width() + 16)
+        main_layout.addWidget(controls_scroll, stretch=1)
 
         # Panel derecho - Visualización
         viz_panel = self.create_visualization_panel()

@@ -120,14 +120,48 @@ class DatasetManager:
         return sample_id
 
     def delete_sample(self, sample_id: int):
-        """Elimina un par (y su path si existe) del dataset."""
+        """Elimina un par (y su path si existe) del dataset.
+
+        **Los cuatro archivos, no dos.** Hasta el 1 de diciembre de 2026
+        esto borraba solo ``NNNN.jpg``, ``NNNN.png`` y ``NNNN.json``, y
+        dejaba ``NNNN_right.jpg`` y ``NNNN_right.png`` en el disco. El
+        metadato si se borraba, asi que el huerfano no aparecia en
+        ``count()`` ni en el visor, pero **si** en cualquier cosa que
+        recorra la carpeta con un glob, que es lo que hacen
+        ``synthetic/train_mask.py`` y ``tools/compare_mask_models.py``.
+        Encontrado en el mask_dataset: 9 muestras en el metadato y 20
+        imagenes en el disco, porque las derechas de las muestras 7 y 9,
+        borradas en su momento, seguian ahi y entraban al entrenamiento y
+        a la comparacion como si fueran datos.
+        """
         stem = f"{sample_id:04d}"
         for p in [self.images_dir / f"{stem}.jpg",
+                  self.images_dir / f"{stem}_right.jpg",
                   self.masks_dir  / f"{stem}.png",
+                  self.masks_dir  / f"{stem}_right.png",
                   self.paths_dir  / f"{stem}.json"]:
             if p.exists():
                 p.unlink()
         self._delete_meta(sample_id)
+
+    def huerfanos(self):
+        """Archivos en el disco que ya no tienen entrada en el metadato.
+
+        Existe por el fallo de arriba: hace falta poder encontrar lo que
+        quedo suelto antes de que lo arreglaran. Devuelve las rutas, no
+        borra nada.
+        """
+        vivos = {f"{int(sid):04d}" for sid in self._read_meta()}
+        sueltos = []
+        for carpeta, patron in ((self.images_dir, "*.jpg"),
+                                (self.masks_dir, "*.png"),
+                                (self.paths_dir, "*.json")):
+            if not carpeta.exists():
+                continue
+            for p in sorted(carpeta.glob(patron)):
+                if p.stem.replace("_right", "") not in vivos:
+                    sueltos.append(p)
+        return sueltos
 
     def count(self) -> int:
         return len(self._all_ids())
