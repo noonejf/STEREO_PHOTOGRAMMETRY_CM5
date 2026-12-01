@@ -22,6 +22,17 @@ class EndpointDetector:
         self.mask = mask.astype(np.uint8)
         self.mask_binary = (self.mask > 127).astype(np.uint8)
         self._debug_side = side
+        # Candidatos agrupados, publicados para endpoint_model en modo
+        # rerank. Se inicializa aqui porque los caminos de respaldo
+        # (contorno, distance_transform) no llegan a asignarla y antes
+        # dejaban el atributo sin existir.
+        self.candidates = []
+        # Hechos duros registrados durante la deteccion: cada uno significa
+        # que la respuesta NO salio del camino normal. Hasta el 1 de
+        # diciembre de 2026 solo iban a stdout, asi que la pipeline seguia
+        # sin saberlo. Ver quality_report().
+        self.notes = []
+        self.quality = None
 
     def detect_endpoints(self, method: str = "skeleton", save_debug: bool = False) -> Tuple[Tuple[int, int], Tuple[int, int]]:
         """
@@ -60,7 +71,94 @@ class EndpointDetector:
         if save_debug:
             self._save_debug_final(start, end, swapped)
 
+        self.quality = self.quality_report(start, end)
+        if not self.quality["ok"]:
+            print("AVISO extremos: " + " | ".join(self.quality["warnings"]))
+
         return start, end
+
+    # Umbrales de la compuerta de cordura. **Medidos, no elegidos**: ver el
+    # docstring de quality_report antes de moverlos.
+    MAX_SKELETON_PIECES = 2
+    MAX_CANDIDATES = 14
+
+    def quality_report(self, start, end) -> dict:
+        """Cuanto confiar en el par devuelto. No bloquea, avisa.
+
+        Existe porque el detector nunca decia "no se": entregaba un par
+        malo, el paso 5 emparejaba parametricamente izquierda contra
+        derecha y salia una medida 3D con la misma cara de confianza que
+        una buena.
+
+        **Las dos senales obvias no sirven, y estan medidas.** Se
+        probaron primero y hay que no volver a proponerlas:
+
+        - *geodesica / distancia en linea recta*. La idea era que un
+          camino 16 veces mas largo que la recta entre sus puntas delata
+          una respuesta mala. Sobre 60 escenas sinteticas con verdad
+          conocida la razon llega a **22.4** en la familia ``coil`` y pasa
+          de 2.0 en 26 de 60. Un cable enrollado tiene legitimamente una
+          geodesica larga sobre un vano corto.
+        - *extremo sobre el borde del cuadro*. En las 20 mascaras
+          dibujadas a mano la mediana de la distancia al borde es **0**:
+          el cable sale del cuadro, y su extremo visible esta en el borde.
+          Es lo normal, no un defecto.
+
+        Tampoco sirve contar nudos del esqueleto: una cuerda ``straight``
+        sinteticamente perfecta ya trae 8, que son artefactos del
+        adelgazamiento y no cruces.
+
+        Lo que si separa, medido sobre tres poblaciones (60 escenas
+        sinteticas, 20 mascaras a mano, 16 capturas reales pasadas por el
+        segmentador):
+
+        ============================  =========  =======  ========
+        senal                         sinteticas  a mano   reales
+        ============================  =========  =======  ========
+        trozos del esqueleto, maximo          2        2        38
+        trozos del esqueleto, mediana         1        1         9
+        candidatos tras agrupar, max          8       14        54
+        ============================  =========  =======  ========
+
+        De ahi los dos umbrales: mas de 2 trozos de esqueleto, o mas de 14
+        candidatos, no ocurren en ninguna mascara buena de las 80
+        disponibles. Cuando el esqueleto esta en trozos, la geodesica mas
+        larga se mide dentro de **un** trozo, asi que el par devuelto son
+        los extremos de un fragmento y no los del cable.
+
+        A eso se suman los hechos duros de ``self.notes``, que no son
+        estadistica: si hubo que dilatar el esqueleto o caer a distancia
+        euclidiana, el propio detector ya sabia que no encontro camino.
+        """
+        h, w = self.mask_binary.shape[:2]
+        sk = (self._create_skeleton() > 0).astype(np.uint8)
+        n_sk = cv2.connectedComponentsWithStats(sk, 8)[0] - 1
+        n_fg, _, st, _ = cv2.connectedComponentsWithStats(self.mask_binary, 8)
+        areas = st[1:, cv2.CC_STAT_AREA] if n_fg > 1 else np.zeros(1)
+        fg = float(areas.sum())
+        rep = {
+            "skeleton_pieces": int(n_sk),
+            "mask_pieces": int(n_fg - 1),
+            "specks": int((areas < 0.01 * max(fg, 1.0)).sum()),
+            "candidates": len(self.candidates or []),
+            "notes": list(self.notes),
+            "span_px": float(np.hypot(start[0] - end[0], start[1] - end[1])),
+            "foreground_fraction": fg / float(h * w),
+            "warnings": [],
+        }
+        if rep["skeleton_pieces"] > self.MAX_SKELETON_PIECES:
+            rep["warnings"].append(
+                f"the mask is broken into {rep['skeleton_pieces']} skeleton "
+                f"pieces, so these are the ends of one fragment and not "
+                f"necessarily the ends of the cable")
+        if rep["candidates"] > self.MAX_CANDIDATES:
+            rep["warnings"].append(
+                f"{rep['candidates']} endpoint candidates for a single cable "
+                f"(a clean mask gives 2 to 14), so the pair was picked out of "
+                f"a noisy shortlist")
+        rep["warnings"].extend(self.notes)
+        rep["ok"] = not rep["warnings"]
+        return rep
 
     def _detect_endpoints_skeleton(self, save_debug: bool = False) -> Tuple[Tuple[int, int], Tuple[int, int]]:
         """
@@ -88,6 +186,9 @@ class EndpointDetector:
 
         if len(endpoint_coords) < 2:
             print("⚠️ No se encontraron endpoints con skeleton, usando método de contornos...")
+            self.notes.append(
+                "the skeleton gave fewer than 2 endpoint candidates, so the "
+                "ends come from the mask contour and not from the cable")
             return self._detect_endpoints_contour()
 
         # Agrupar candidatos muy cercanos entre si en un solo punto
@@ -152,6 +253,9 @@ class EndpointDetector:
             # aplicar los filtros de borde y grosor para reducir candidatos
             # antes de reintentar.
             print("DEBUG: Geodesica=0 con >2 candidatos. Aplicando filtros de borde/grosor como red de seguridad...")
+            self.notes.append(
+                "no pair of candidates was connected along the skeleton until "
+                "the border and thickness filters were applied")
             endpoint_coords = self._filter_border_and_thin_endpoints(endpoint_coords, skeleton_binary.shape)
             self.candidates = [(int(c[1]), int(c[0])) for c in endpoint_coords]
             best_pair, max_geodesic_dist, all_pair_scores = self._find_best_geodesic_pair(
@@ -172,15 +276,25 @@ class EndpointDetector:
                 max_geodesic_dist = max_geodesic_dist2
                 all_pair_scores = all_pair_scores2
                 print(f"DEBUG: Skeleton dilatado encontró geodésica={max_geodesic_dist:.0f}px")
+                self.notes.append(
+                    "the skeleton was in disconnected pieces and had to be "
+                    "dilated before any pair of candidates was connected")
             else:
                 # Último recurso: usar distancia euclidiana
                 print("DEBUG: Aún fragmentado, usando distancia euclidiana como fallback...")
+                self.notes.append(
+                    "no pair of candidates is connected along the skeleton; "
+                    "the ends were chosen by straight-line distance, which "
+                    "does not follow the cable")
                 best_pair, max_geodesic_dist, all_pair_scores = self._find_best_geodesic_pair(
                     skeleton_binary, endpoint_coords, use_euclidean_fallback=True
                 )
 
         if best_pair is None:
             print("⚠️ No se encontró par válido, usando contornos...")
+            self.notes.append(
+                "no valid pair of skeleton candidates was found, so the ends "
+                "come from the mask contour and not from the cable")
             return self._detect_endpoints_contour()
 
         if save_debug:
@@ -813,7 +927,9 @@ def detect_wire_endpoints(mask: np.ndarray,
                          method: str = "skeleton",
                          visualize: bool = False,
                          vis_output_path: Optional[str] = None,
-                         side: str = "") -> Tuple[Tuple[int, int], Tuple[int, int]]:
+                         side: str = "",
+                         quality: Optional[dict] = None
+                         ) -> Tuple[Tuple[int, int], Tuple[int, int]]:
     """
     Función de utilidad para detectar endpoints de un cable.
 
@@ -823,6 +939,11 @@ def detect_wire_endpoints(mask: np.ndarray,
         visualize: Si True, crea visualización básica
         vis_output_path: Ruta para guardar visualización básica
         side: "left" o "right" — activa debug completo en data/results/debug/endpoints_{side}/
+        quality: dict opcional que se **rellena** con EndpointDetector.quality_report.
+                 Se pasa en vez de devolverse para no romper a los diez
+                 llamadores que desempaquetan dos valores. Mirar
+                 ``quality["ok"]`` antes de meter el par en el paso 5: un par
+                 malo produce una medida 3D que no parece mala.
 
     Returns:
         (start_point, end_point) en formato (x, y)
@@ -854,7 +975,10 @@ def detect_wire_endpoints(mask: np.ndarray,
     if finder is not None and mode == _em.MODE_FULL:
         found = finder.find(mask)
         if found is not None:
-            return _canon(*found)
+            a, b = _canon(*found)
+            if quality is not None:
+                quality.update(EndpointDetector(mask).quality_report(a, b))
+            return a, b
 
     detector = EndpointDetector(mask, side=side)
     # debug siempre activo — las imágenes van a data/results/debug/endpoints_{side}/
@@ -867,6 +991,11 @@ def detect_wire_endpoints(mask: np.ndarray,
             found = finder.choose_among(mask, cands)
             if found is not None:
                 start, end = _canon(*found)
+
+    if quality is not None:
+        # El rerank puede haber cambiado el par, asi que el informe se
+        # recalcula sobre el que de verdad se devuelve.
+        quality.update(detector.quality_report(start, end))
 
     if visualize:
         detector.visualize_endpoints(start, end, vis_output_path)

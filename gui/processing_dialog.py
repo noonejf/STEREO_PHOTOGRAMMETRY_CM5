@@ -1560,10 +1560,36 @@ class ProcessingPage(QWidget):
 
                 try:
                     from processing.endpoint_detector import detect_wire_endpoints
-                    start_left, end_left   = detect_wire_endpoints(self.cable_mask_left,  side="left")
-                    start_right, end_right = detect_wire_endpoints(self.cable_mask_right, side="right")
+                    q_left, q_right = {}, {}
+                    start_left, end_left   = detect_wire_endpoints(
+                        self.cable_mask_left,  side="left",  quality=q_left)
+                    start_right, end_right = detect_wire_endpoints(
+                        self.cable_mask_right, side="right", quality=q_right)
                     self.add_log_message(f"  LEFT  endpoints: {start_left} -> {end_left}",   "INFO")
                     self.add_log_message(f"  RIGHT endpoints: {start_right} -> {end_right}", "INFO")
+                    self.endpoint_quality = {"left": q_left, "right": q_right}
+
+                    # Compuerta de cordura. No bloquea: avisa. Un par de
+                    # extremos equivocado no se nota mas adelante, porque el
+                    # paso 5 empareja parametricamente y devuelve una medida
+                    # 3D con el mismo aspecto que una buena.
+                    bad = [(k, q) for k, q in (("LEFT", q_left), ("RIGHT", q_right))
+                           if q and not q.get("ok", True)]
+                    if bad:
+                        detail = []
+                        for k, q in bad:
+                            for w in q["warnings"]:
+                                self.add_log_message(f"  {k}: {w}", "WARNING")
+                                detail.append(f"{k}: {w}")
+                        msg = ("The detected endpoints did not pass the "
+                               "sanity check:\n\n  - "
+                               + "\n  - ".join(detail)
+                               + "\n\nThe measurement will still run, but "
+                                 "check the endpoints on the next screen "
+                                 "before trusting the arc length: a wrong "
+                                 "pair produces a wrong 3D result that does "
+                                 "not look wrong.")
+                        QMessageBox.warning(self, "Endpoints may be wrong", msg)
 
                     from gui.wire_method_choice import WireMethodChoiceDialog
                     method_dlg = WireMethodChoiceDialog(

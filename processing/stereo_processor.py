@@ -826,14 +826,18 @@ class StereoProcessor:
         try:
             # === PASO 1: Detectar endpoints en máscara izquierda ===
             logger.info("  Detectando endpoints en máscara izquierda...")
+            q_left = {}
             start_left, end_left = detect_wire_endpoints(
                 mask_left,
                 method="skeleton",
                 visualize=save_debug,
                 vis_output_path="data/results/debug/endpoints_left.png" if save_debug else None,
-                side="left"
+                side="left",
+                quality=q_left
             )
             logger.info(f"    Start LEFT: {start_left}, End LEFT: {end_left}")
+            for _w in q_left.get("warnings", []):
+                logger.warning(f"    LEFT endpoints may be wrong: {_w}")
 
             # === PASO 2: Tracking en máscara izquierda ===
             logger.info("  Ejecutando wire tracking en máscara izquierda...")
@@ -846,6 +850,7 @@ class StereoProcessor:
             result['left'] = {
                 'start': start_left,
                 'end': end_left,
+                'endpoint_quality': q_left,
                 'path': track_result_left['path'],
                 'coverage': track_result_left['coverage'],
                 'success': track_result_left['success']
@@ -856,14 +861,18 @@ class StereoProcessor:
 
             # === PASO 3: Detectar endpoints en máscara derecha ===
             logger.info("  Detectando endpoints en máscara derecha...")
+            q_right = {}
             start_right, end_right = detect_wire_endpoints(
                 mask_right,
                 method="skeleton",
                 visualize=save_debug,
                 vis_output_path="data/results/debug/endpoints_right.png" if save_debug else None,
-                side="right"
+                side="right",
+                quality=q_right
             )
             logger.info(f"    Start RIGHT: {start_right}, End RIGHT: {end_right}")
+            for _w in q_right.get("warnings", []):
+                logger.warning(f"    RIGHT endpoints may be wrong: {_w}")
 
             # === PASO 4: Tracking en máscara derecha ===
             logger.info("  Ejecutando wire tracking en máscara derecha...")
@@ -876,6 +885,7 @@ class StereoProcessor:
             result['right'] = {
                 'start': start_right,
                 'end': end_right,
+                'endpoint_quality': q_right,
                 'path': track_result_right['path'],
                 'coverage': track_result_right['coverage'],
                 'success': track_result_right['success']
