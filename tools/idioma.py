@@ -262,6 +262,39 @@ EN = {
         "Azimuth 0 in all three. Left camera, enhanced with gamma {g}, "
         "stronger than the room's because the sun leaves the tether darker. "
         "The figures come from the raw render.",
+    # --------------------------------- rotular_ilustraciones_posts.py
+    # Las ilustraciones de los posts del ISSSP, que ahora tambien van en
+    # la presentacion del TV2 y por eso hacen falta en los dos idiomas.
+    "Camara 1": "Camera 1",
+    "Camara 2": "Camera 2",
+    "Lente camara 1\n(8 mm)": "Lens camera 1\n(8 mm)",
+    "Lente camara 2\n(8 mm)": "Lens camera 2\n(8 mm)",
+    "Ilustracion a partir del CAD": "Illustration from our CAD",
+    "Parche A": "Patch A",
+    "Parche B": "Patch B",
+    "El mismo punto?": "Same point?",
+    "Ilustracion": "Illustration",
+    "Camara izquierda": "Left camera",
+    "Camara derecha": "Right camera",
+    "Una curva, vista dos veces, es una forma en 3D":
+        "One curve, seen twice, becomes a shape in 3D",
+    "Soporte estereo": "Stereo rig",
+    "Cuerda": "Cord",
+    "Lampara,\nnuestro Sol": "Lamp,\nour Sun",
+    "Ilustracion del CAD, sin el panel de delante":
+        "Illustration from our CAD, front panel removed",
+    "Nuestra siguiente prueba: un cuarto oscuro entero":
+        "Our next test: a whole dark room",
+    "Luminarias,\napuntando rectas hacia abajo":
+        "Film lights,\npointing straight down",
+    "Camaras estereo": "Stereo cameras",
+    # Igual en los dos idiomas, pero tiene que estar: lo que no esta en el
+    # diccionario lo denuncia avisar() y se pierde entre el ruido.
+    "Cable, 18 m": "Cable, 18 m",
+    "Tela negra": "Black cloth",
+    "Simulacion en Blender. El cable y las camaras, dibujados mas "
+    "grandes que en la realidad.":
+        "Blender simulation. Cable and cameras drawn larger than real.",
 }
 
 

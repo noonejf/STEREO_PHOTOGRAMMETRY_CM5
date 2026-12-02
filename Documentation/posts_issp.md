@@ -5,9 +5,17 @@ alrededor de 150 palabras, lenguaje llano, una idea por post y un gancho al
 siguiente. Ingles, sin guiones largos, con un solo resultado, de simulacion, en el post 3.
 
 Las figuras son ilustraciones: `tools/render_ilustraciones_posts.py` las
-renderiza del CAD y `tools/rotular_ilustraciones_posts.py` las rotula. La del
-post 1 es un recorte de la Figure 5.5 del D5. `Posts_ISSP/pdf/Posts_ISSP.pdf`
-es la version ANTERIOR, de cinco posts, y no se copia de ahi.
+renderiza del CAD y `tools/rotular_ilustraciones_posts.py` las rotula.
+`Posts_ISSP/pdf/Posts_ISSP.pdf` es la version ANTERIOR, de cinco posts, y no
+se copia de ahi.
+
+**Los rotulos llevan `_en` desde el 2 de diciembre de 2026.** Las mismas
+ilustraciones se usan ahora en la presentacion del estudio TV2, que es en
+espanol, asi que el texto vive una sola vez y en espanol dentro del
+rotulador y `tools/idioma.py` lo traduce con `--idioma en`. Estos posts
+citan las `_en`. La del post 1 era hasta esa fecha un recorte de la Figure
+5.5 del D5, con los rotulos pegados dentro de la figura del entregable y
+por tanto imposibles de traducir; ahora es un render propio, `post1`.
 
 **Lo que estos posts dejan fuera a proposito:** la calibracion, la separacion
 entre satelites, el nombre del estudio, marcas, precios y la fecha de la sesion.
@@ -42,7 +50,7 @@ Next: why a plain cable is so hard for stereo vision.
 
 #ISSSP2026 #CubeSat #StereoVision #SpaceScience
 
-Imagen: `Posts_ISSP/figures/fig_post1_rig.png`.
+Imagen: `Posts_ISSP/figures/fig_post1_rig_en.png`.
 
 ## Post 2, el problema y la idea
 
@@ -72,7 +80,7 @@ How does your team check a result that looks right but might not be?
 
 #ISSSP2026 #CubeSat #StereoVision #ComputerVision
 
-Imagen: `Posts_ISSP/figures/fig_post2_problem_solution.png`.
+Imagen: `Posts_ISSP/figures/fig_post2_problem_solution_en.png`.
 
 ## Post 3, el cuarto grande
 
@@ -99,4 +107,4 @@ first?
 
 #ISSSP2026 #CubeSat #Blender #SpaceScience
 
-Imagen: `Posts_ISSP/figures/fig_post3_studio.png`.
+Imagen: `Posts_ISSP/figures/fig_post3_studio_en.png`.

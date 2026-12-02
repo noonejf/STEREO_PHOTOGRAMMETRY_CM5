@@ -231,7 +231,7 @@ def construir():
     # Bajada a 2.75: la figura es muy apaisada y arriba dejaba un hueco
     # de pulgada y media bajo la imagen con la columna de texto llena.
     imagen(s, os.path.join(POSTS, "fig_post1_rig.png"),
-           Inches(0.62), Inches(2.75), ancho=Inches(7.3))
+           Inches(0.62), Inches(2.55), ancho=Inches(7.5))
     vinetas(s, Inches(8.25), Inches(2.2), Inches(4.45), [
         ("Dos camaras de 12 megapixeles", ", con lentes de 8 mm, las dos "
          "mirando al mismo sitio."),
@@ -244,8 +244,7 @@ def construir():
         ("Detras va una Raspberry Pi", " que dispara las dos a la vez y "
          "guarda el par."),
     ], tam=14, salto=Pt(9))
-    pie(s, "Soporte impreso en 3D, el mismo que se lleva al estudio. "
-           "Ilustracion a partir del CAD.")
+    pie(s, "Soporte impreso en 3D, el mismo que se lleva al estudio.")
 
     # ------------------------------------------------- 4. por que es dificil
     s = nueva(prs)

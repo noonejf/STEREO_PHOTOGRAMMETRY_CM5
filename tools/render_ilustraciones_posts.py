@@ -164,6 +164,13 @@ area((1.2, -0.6, 3.8), (0, 0, 2.9), 14, 0.8)
 area((1.0, 0.8, 3.0), (0, 0, 2.9), 5, 0.8)
 area((1.5, 0, 0.6), (0, 0, 0), 16, 1.0)
 
+# El soporte visto de frente. Faltaba: fig_post1_rig.png existia en
+# Documentation/Posts_ISSP/figures sin guion que la rehiciera, asi que no
+# habia forma de volver a rotularla en otro idioma.
+render("post1", rig + camaras, (-3, 0, 3.062), (0, 0, 3.062), 0.26,
+       (900, 640),
+       {"cam": [(0, -0.05, 3.072), (0, 0.05, 3.072)],
+        "lente": [(0, -0.05, 3.020), (0, 0.05, 3.020)]})
 render("post2", [c_plana], (3, 0, 0), (0, 0, 0), 1.40, (1600, 640),
        {"curva": PLANA})
 render("post3", rig + camaras + [c_colgada], (1.5, -0.35, 3.10),
