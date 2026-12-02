@@ -27,6 +27,42 @@ _IDIOMA = "es"
 _FALTAN: set = set()
 
 EN = {
+    # ------------------------------------------- fig_altura_tripode.py
+    "6.0 m, lo que pide el plan":
+        "6.0 m, what the plan asks for",
+    "5.0 m, un metro menos":
+        "5.0 m, one metre lower",
+    "4.0 m, dos metros menos":
+        "4.0 m, two metres lower",
+    "3.0 m, tripode corto":
+        "3.0 m, a short stand",
+    "Bajar la fila no apaga el cable, lo vuelve desparejo":
+        "Lowering the row does not darken the tether, it makes it uneven",
+    "La curva que decide: el peor punto, no el promedio":
+        "The curve that decides: the worst point, not the average",
+    "Que altura pedirle al tripode: la fila de cinco cumple hasta {v} m":
+        "What height to ask the stands for: the row of five holds down to "
+        "{v} m",
+    "desde {v} m la fila de cinco cumple":
+        "from {v} m up, the row of five holds",
+    "altura de la fila sobre el piso (m)":
+        "height of the row above the floor (m)",
+    "peor punto del cable (lx)":
+        "worst point of the tether (lx)",
+    "objetivo R5: 3600 lx":
+        "R5 target: 3600 lx",
+    "a {h} m harian falta {n} luminarias, una cada {s} m":
+        "at {h} m it would take {n} fixtures, one every {s} m",
+    "Las cinco luminarias del estudio, 4 STORM 1200x y 1 LS 1200d Pro, haz "
+    "vertical, cable a 1.5 m y 18 m de tramo util. Modelo de fuente puntual "
+    "con perfil cos^n,\nsin rebotes de pared ni perdidas por suciedad: el "
+    "render de Cycles entrega un 30 % mas. Si el tripode no sube, la salida "
+    "es acercarlas: ":
+        "The studio's five fixtures, 4 STORM 1200x and 1 LS 1200d Pro, "
+        "vertical beam, tether at 1.5 m over an 18 m working span. Point "
+        "source model with a cos^n profile,\nno wall bounce and no "
+        "losses to dirt: the Cycles render delivers 30 % more. If the stands "
+        "do not reach, the way out is to close the row up: ",
     # ------------------------------------------------ fig_cuarto.py, arriba
     "5 luminarias a 6.0 m, haz vertical":
         "5 fixtures at 6.0 m, vertical beam",
