@@ -85,6 +85,12 @@ ALTURAS = (
 PASOS = 700
 _CACHE: dict = {}
 
+# Multiplicador de todos los tamanos de letra. Una figura para un
+# informe y una para un proyector no son el mismo objeto: en la
+# lamina la figura se coloca al ancho de la diapositiva, asi que el
+# tamano en puntos de matplotlib es el tamano en puntos en pantalla.
+F = 1.0
+
 
 def perfil(altura, spec=SPEC5, onda=True):
     """(posiciones, lux, luminarias) con el cable cara a la luminaria."""
@@ -135,10 +141,10 @@ def panel_perfil(ax, onda, titulo, con_leyenda=True, con_xlabel=True):
                 ax.plot([ya], [1.6e5], "v", color=color, ms=7, clip_on=False)
     ax.axhline(S.E_R5_SLOW_LX, color="0.2", ls="--", lw=1.3)
     ax.text(21.7, S.E_R5_SLOW_LX * 1.18, I.t("objetivo R5: 3600 lx"),
-            fontsize=7.8, color="0.2", ha="right")
+            fontsize=7.8 * F, color="0.2", ha="right")
     ax.axhline(S.E_IMX477_FLOOR_LX, color="0.45", ls=":", lw=1.3)
     ax.text(21.7, S.E_IMX477_FLOOR_LX * 0.55,
-            I.t("piso propio del IMX477: 2320 lx"), fontsize=7.8,
+            I.t("piso propio del IMX477: 2320 lx"), fontsize=7.8 * F,
             color="0.45", ha="right")
     ax.set_yscale("log")
     ax.set_ylim(50.0, 2.6e5)
@@ -147,15 +153,19 @@ def panel_perfil(ax, onda, titulo, con_leyenda=True, con_xlabel=True):
         ax.set_xlabel(I.t("posicion a lo largo del cable "
                           "(m desde la pared de las camaras)"))
     ax.set_ylabel(I.t("iluminancia en el cable,\ncara a la luz (lx)"))
-    ax.set_title(I.t(titulo), fontsize=10.5)
+    ax.set_title(I.t(titulo), fontsize=10.5 * F)
     ax.grid(alpha=0.2)
     if con_leyenda:
-        ax.legend(fontsize=7.2, loc="lower center", ncol=2, framealpha=0.95)
+        ax.legend(fontsize=7.2 * F, loc="lower center", ncol=2, framealpha=0.95)
 
 
 # Donde cae la etiqueta de cada punto del panel derecho: (dx, dy, alineado)
 COLOCA = {6.0: (-9, 10, "right"), 5.0: (0, -19, "center"),
           4.0: (-9, 7, "right"), 3.0: (9, 7, "left")}
+# Los de 5.0 y 6.0 van debajo del punto: a la derecha del de 6.0 no cabe
+# la etiqueta, y encima choca con el rotulo de la estrella.
+COLOCA_LAMINA = {6.0: (0, -27, "center"), 5.0: (0, -27, "center"),
+                 4.0: (-12, 1, "right"), 3.0: (14, -5, "left")}
 
 
 def panel_peor(ax):
@@ -166,9 +176,9 @@ def panel_peor(ax):
         ax.axvspan(2.6, corte, color="#c0392b", alpha=0.07)
         ax.axvspan(corte, 7.0, color="#2e8b57", alpha=0.10)
         ax.axvline(corte, color="#2e8b57", lw=1.6)
-        ax.text(corte - 0.12, 1.5e4, I.t("NO CUMPLE"), fontsize=9.5,
+        ax.text(corte - 0.12, 1.5e4, I.t("NO CUMPLE"), fontsize=9.5 * F,
                 color="#a03226", ha="right", va="top", weight="bold")
-        ax.text(corte + 0.12, 1.5e4, I.t("CUMPLE"), fontsize=9.5,
+        ax.text(corte + 0.12, 1.5e4, I.t("CUMPLE"), fontsize=9.5 * F,
                 color="#1e6b42", ha="left", va="top", weight="bold")
     # El maximo de esta curva: subir mas alla de el EMPEORA el peor punto,
     # porque la distancia crece mas rapido de lo que mejora la uniformidad.
@@ -179,7 +189,7 @@ def panel_peor(ax):
                     h="{:.1f}".format(alturas[k]),
                     v="{:,.0f}".format(peores[k])),
                 (alturas[k], peores[k]), textcoords="offset points",
-                xytext=(4, 26), fontsize=8.0, color="#1f4e79", ha="center")
+                xytext=(4, 26), fontsize=8.0 * F, color="#1f4e79", ha="center")
     ax.plot(alturas, peores, "-", lw=2.4, color="#1f4e79",
             label=I.t("cable del render, con onda"))
     ax.plot(alturas, peores_rec, "--", lw=1.6, color="#8a8a8a",
@@ -192,7 +202,7 @@ def panel_peor(ax):
         dx, dy, ha = COLOCA.get(round(altura, 1), (8, 9, "left"))
         ax.annotate("{:,.0f} lx".format(es.min()), (altura, es.min()),
                     textcoords="offset points", xytext=(dx, dy), ha=ha,
-                    fontsize=8.4, color=color)
+                    fontsize=8.4 * F, color=color)
     ax.set_yscale("log")
     ax.set_ylim(80.0, 2.4e4)
     ax.set_xlim(2.6, 7.0)
@@ -202,10 +212,103 @@ def panel_peor(ax):
     ax.set_ylabel(I.t("peor punto del cable (lx)"))
     ax.set_title(I.t("La curva que decide: cada punto es un perfil entero\n"
                      "de la izquierda, reducido a su peor valor"),
-                 fontsize=10.5)
+                 fontsize=10.5 * F)
     ax.grid(alpha=0.2)
-    ax.legend(fontsize=7.6, loc="lower right", framealpha=0.95)
+    ax.legend(fontsize=7.6 * F, loc="lower right", framealpha=0.95)
     return corte, corte_rec
+
+
+def lamina(dest):
+    """La version para proyectar: dos paneles, pocas palabras, letra grande.
+
+    No reutiliza los paneles del informe y no deberia. Se intento primero
+    con un multiplicador de tamano de letra sobre los mismos paneles y
+    salio ilegible: la leyenda de cuatro entradas con el peor punto de
+    cada una se desborda fuera de sus ejes y se mete en el panel vecino,
+    y los dos titulos de dos lineas chocan. Una figura de informe lleva
+    todo lo que hay que saber y una de proyector lleva lo que se puede
+    leer en diez segundos desde el fondo de una sala, asi que aqui se
+    quitan el panel del cable recto, la curva del cable recto, la
+    referencia del piso del IMX477 y los lux del peor punto en la
+    leyenda, que ya estan rotulados sobre los puntos del panel derecho.
+
+    Se dibuja a 12.1 pulgadas, que es el ancho con el que entra en la
+    diapositiva, para que los puntos de matplotlib sean los puntos que se
+    leen en la pared.
+    """
+    # 4.4 de alto, no 5.2: a 5.2 tapaba las vinetas y el pie de la
+    # lamina. Y los cuerpos de letra van subidos porque en la
+    # diapositiva esto entra a 10.4 pulgadas, no a 12.1, asi que todo
+    # se encoge un 14 % al colocarlo.
+    fig = plt.figure(figsize=(12.1, 4.4))
+    gs = fig.add_gridspec(1, 2, width_ratios=(1.25, 1.0), wspace=0.26)
+
+    ax = fig.add_subplot(gs[0, 0])
+    for altura, color, lw, ls, _etq in ALTURAS:
+        ys, es, puestas = perfil(altura)
+        ax.plot(ys, es, ls, lw=lw + 0.5, color=color,
+                label=I.t("fila a {h} m").format(h="{:.1f}".format(altura)))
+        if altura == H_PLAN:
+            for _m, _r, ya, _yl in puestas:
+                ax.plot([ya], [1.6e5], "v", color=color, ms=9, clip_on=False)
+    ax.axhline(S.E_R5_SLOW_LX, color="0.2", ls="--", lw=1.6)
+    # Con caja blanca detras: en la lamina no hay hueco limpio donde
+    # ponerlo, las curvas pasan por encima de la linea en todo el ancho.
+    ax.text(10.7, S.E_R5_SLOW_LX * 1.16,
+            I.t("lo que necesitamos: 3600 lx"), fontsize=13.5, color="0.2",
+            ha="center", va="bottom",
+            bbox=dict(facecolor="white", edgecolor="none", pad=2.0,
+                      alpha=0.88))
+    ax.set_yscale("log")
+    ax.set_ylim(80.0, 2.6e5)
+    ax.set_xlim(1.5, 22.0)
+    ax.set_xlabel(I.t("posicion a lo largo del cable (m)"), fontsize=12)
+    ax.set_ylabel(I.t("luz sobre el cable (lx)"), fontsize=12)
+    ax.set_title(I.t("Lo que recibe el cable a cada altura"), fontsize=16.5)
+    ax.tick_params(labelsize=12.5)
+    ax.grid(alpha=0.2)
+    ax.legend(fontsize=13.5, loc="lower center", ncol=4, framealpha=0.95,
+              columnspacing=1.0, handlelength=1.6)
+
+    ax = fig.add_subplot(gs[0, 1])
+    alturas, peores, corte = corte_de(True)
+    ax.axvspan(2.6, corte, color="#c0392b", alpha=0.07)
+    ax.axvspan(corte, 7.0, color="#2e8b57", alpha=0.10)
+    ax.axvline(corte, color="#2e8b57", lw=2.0)
+    ax.text(corte - 0.14, 1.7e4, I.t("NO CUMPLE"), fontsize=14.5,
+            color="#a03226", ha="right", va="top", weight="bold")
+    ax.text(corte + 0.14, 1.7e4, I.t("CUMPLE"), fontsize=14.5,
+            color="#1e6b42", ha="left", va="top", weight="bold")
+    ax.plot(alturas, peores, "-", lw=3.0, color="#1f4e79")
+    ax.axhline(S.E_R5_SLOW_LX, color="0.2", ls="--", lw=1.6)
+    k = int(np.argmax(peores))
+    ax.plot([alturas[k]], [peores[k]], "*", color="#1f4e79", ms=20, zorder=6)
+    ax.annotate(I.t("mejor altura: {h} m").format(
+                    h="{:.1f}".format(alturas[k])),
+                (alturas[k], peores[k]), textcoords="offset points",
+                xytext=(0, 20), fontsize=13.5, color="#1f4e79", ha="center")
+    for altura, color, _lw, _ls, _etq in ALTURAS:
+        _ys, es, _p = perfil(altura)
+        ax.plot([altura], [es.min()], "o", color=color, ms=11, zorder=5)
+        dx, dy, ha = COLOCA_LAMINA[round(altura, 1)]
+        ax.annotate("{:,.0f} lx".format(es.min()), (altura, es.min()),
+                    textcoords="offset points", xytext=(dx, dy), ha=ha,
+                    fontsize=13.5, color=color)
+    ax.set_yscale("log")
+    ax.set_ylim(80.0, 3.2e4)
+    ax.set_xlim(2.6, 7.0)
+    ax.set_xticks([3.0, 4.0, 5.0, 6.0, 7.0])
+    ax.set_xlabel(I.t("altura de la fila sobre el piso (m)"), fontsize=12)
+    ax.set_ylabel(I.t("el punto mas oscuro del cable (lx)"), fontsize=12)
+    ax.set_title(I.t("El punto mas oscuro decide"), fontsize=16.5)
+    ax.tick_params(labelsize=12.5)
+    ax.grid(alpha=0.2)
+
+    p = os.path.join(dest, "fig_altura_tripode_lamina{}.png".format(I.sufijo()))
+    fig.savefig(p, dpi=190, bbox_inches="tight")
+    plt.close(fig)
+    print(p)
+    return corte
 
 
 def main():
@@ -217,6 +320,12 @@ def main():
     I.usar(args.idioma)
     dest = os.path.join(ROOT, args.dest)
     os.makedirs(dest, exist_ok=True)
+
+    # Siempre las dos. La presentacion de Luis usa la version de lamina,
+    # asi que dejarla detras de una bandera deja la diapositiva sin figura
+    # a quien corra el script sin saberlo. Los perfiles van en cache, asi
+    # que la segunda figura casi no cuesta.
+    lamina(dest)
 
     fig = plt.figure(figsize=(14.6, 9.0))
     gs = fig.add_gridspec(2, 2, width_ratios=(1.32, 1.0), wspace=0.23,
@@ -244,11 +353,11 @@ def main():
               "pared ni perdidas por suciedad: el render de Cycles entrega "
               "un 30 % mas. Si el tripode no sube, la salida es acercarlas: ")
     fig.text(0.5, 0.035, pie + "; ".join(faltan) + ".", ha="center",
-             fontsize=8.0, color="0.35", wrap=True)
+             fontsize=8.0 * F, color="0.35", wrap=True)
     fig.suptitle(I.t("Que altura pedirle al tripode: la fila de cinco "
                      "cumple hasta {v} m").format(
                          v="{:.1f}".format(corte) if corte else "?"),
-                 fontsize=13.5, y=0.975)
+                 fontsize=13.5 * F, y=0.975)
 
     p = os.path.join(dest, "fig_altura_tripode{}.png".format(I.sufijo()))
     fig.savefig(p, dpi=160, bbox_inches="tight")

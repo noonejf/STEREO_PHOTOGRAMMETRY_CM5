@@ -28,6 +28,20 @@ _FALTAN: set = set()
 
 EN = {
     # ------------------------------------------- fig_altura_tripode.py
+    "Lo que recibe el cable a cada altura":
+        "What the tether gets at each height",
+    "El punto mas oscuro decide":
+        "The darkest point decides",
+    "fila a {h} m": "row at {h} m",
+    "lo que necesitamos: 3600 lx": "what we need: 3600 lx",
+    "luz sobre el cable (lx)": "light on the tether (lx)",
+    "el punto mas oscuro del cable (lx)":
+        "the darkest point of the tether (lx)",
+    "mejor altura: {h} m": "best height: {h} m",
+    "posicion a lo largo del cable (m)":
+        "position along the tether (m)",
+    "Lo que recibe el cable a cada altura de la fila":
+        "What the tether gets at each height of the row",
     "CUMPLE": "IT HOLDS",
     "NO CUMPLE": "IT DOES NOT",
     "cable del render, con onda":

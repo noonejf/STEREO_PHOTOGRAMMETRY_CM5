@@ -151,10 +151,10 @@ def construir():
           "Que queremos montar en el estudio,\ny que necesitamos de ustedes",
           tam=17, color=GRIS)
     texto(s, Inches(0.7), Inches(5.6), Inches(5.0), Inches(1.2),
-          "PUCP / APSCO\nNoviembre de 2026", tam=13, color=GRIS)
-    pie(s, "El montaje simulado en Blender, ya con las cinco luminarias que "
-           "usted nos confirmo el 23 de noviembre. El cable va dibujado mas "
-           "grueso para que se vea.")
+          "PUCP / APSCO\nDiciembre de 2026", tam=13, color=GRIS)
+    # Sin pie. Jose lo quito a mano en PowerPoint el 29 de noviembre y
+    # regenerar la presentacion lo devolvia; se quita aqui para que la
+    # edicion sobreviva a la siguiente corrida.
 
     # ------------------------------------------------- 2. que es el proyecto
     s = nueva(prs)
@@ -185,8 +185,8 @@ def construir():
     vinetas(s, Inches(9.0), Inches(1.9), Inches(3.9), [
         ("18 m de cable", " tendido a lo largo del estudio"),
         ("A 1.5 m del piso", ", asi se monta a mano y sin andamio"),
-        ("5 luminarias a 6.0 m", ", una cada 4.5 m: las 4 STORM 1200x y "
-         "1 LS 1200d Pro, colgadas de la parrilla"),
+        ("5 luminarias sobre tripodes", ", una cada 4.5 m y a 4.7 m de "
+         "alto como minimo"),
         ("2 camaras", " juntas, en un extremo del cable"),
         ("Molton negro en el piso", ", unos 20 x 3 m bajo el cable"),
         ("3 a 4 horas", " de ocupacion, montaje y desmontaje incluidos"),
@@ -215,25 +215,36 @@ def construir():
     pie(s, "Render de la simulacion con las cinco luminarias reales, camara "
            "izquierda, 4056 x 3040, reducido y aclarado con gamma 0.42.")
 
-    # ------------------------------------ 5. por que la fila va tan arriba
+    # ------------------------------------ 5. que altura necesitan los tripodes
+    # Antes decia "por que la fila va a 6 m y no justo encima del cable" y
+    # mostraba fig_cuarto_lux.png, cuya cuarta curva era un control absurdo
+    # a 0.5 m del cable. Luis confirmo el 1 de diciembre que no hay parrilla
+    # y van tripodes, asi que la pregunta dejo de ser academica y la lamina
+    # ahora contesta la que de verdad se va a negociar el viernes.
     s = nueva(prs)
-    titulo(s, "Por que la fila va a 6 m y no justo encima del cable",
-           "No es cuestion de potencia, es si las huellas de los conos se "
-           "tocan")
-    imagen(s, os.path.join(REAL, "fig_cuarto_lux.png"),
-           Inches(0.62), Inches(1.95), ancho=Inches(8.6))
-    vinetas(s, Inches(9.45), Inches(2.0), Inches(3.45), [
-        ("Un cono de 45 grados a 0.5 m", " del cable ilumina un circulo de "
-         "medio metro y deja el resto negro: es la curva roja, con picos de "
-         "cien mil lux y valles de uno."),
-        ("A 6.0 m las huellas se solapan", " y el peor punto del cable "
-         "queda en 4 400 lux, que es el 123 % de lo que necesitamos."),
-        ("Por eso el cable baja a 1.5 m", ", para que quepan los 4.5 m de "
-         "separacion bajo una parrilla de 10 m."),
-    ], tam=14, salto=Pt(9))
+    titulo(s, "Que altura necesitan los tripodes",
+           "Lo que decide no es la potencia, es si las huellas de los conos "
+           "se tocan")
+    # Centrada y a 4.35 in de alto: al ancho completo son 5.1 in y tapaba
+    # las vinetas y el pie.
+    imagen(s, os.path.join(REAL, "fig_altura_tripode_lamina.png"),
+           Inches(1.48), Inches(1.60), alto=Inches(4.35))
+    for k, (x, enc, resto) in enumerate((
+            (0.62, "4.7 m es el minimo.",
+             " A 4.0 m el punto mas oscuro cae a 1 803 lux, la mitad de lo "
+             "que hace falta, y a 3.0 m a 125."),
+            (4.90, "5.6 m es lo ideal, y mas alto no es mejor.",
+             " Ahi el punto mas oscuro llega a 4 476 lux, su maximo, y de "
+             "ahi para arriba empeora."),
+            (9.18, "Si los tripodes no llegan, se acercan.",
+             " A 4.0 m harian falta 6 luminarias en vez de 5, una cada "
+             "3.6 m, y a 3.0 m, ocho."))):
+        vinetas(s, Inches(x), Inches(6.05), Inches(3.95), [(enc, resto)],
+                tam=11.5)
     pie(s, "Modelo de fuente puntual con las candelas de la ficha de cada "
-           "luminaria. El render de Cycles entrega un 30 % mas, asi que esta "
-           "curva es la cota pesimista.")
+           "luminaria; el render de Cycles entrega un 30 % mas, asi que es "
+           "la cota pesimista. El umbral apenas se mueve si el cable va "
+           "perfectamente recto: 4.8 m en vez de 4.7.")
 
     # ------------------------------------------ 6. las luminarias apuntan
     s = nueva(prs)
@@ -281,32 +292,42 @@ def construir():
            "par con y sin tela se renderizo con el haz inclinado 40 grados, "
            "de ahi la boca de luminaria que se ve arriba en las dos.")
 
-    # ------------------------------------------------- 8. lo que pedimos
+    # --------------------------- 8. la agenda del viernes, al dia del 1 dic
+    # Reescrita tras la respuesta de Luis del 1 de diciembre. Lo que decia
+    # antes contradecia esa respuesta en dos puntos: daba la fecha del 11
+    # por proponer cuando ya quedo, y afirmaba "hay parrilla, asi que no
+    # llevamos tripodes", que es justo al reves.
     s = nueva(prs)
-    titulo(s, "Lo que necesitamos definir con ustedes",
-           "Son cuatro cosas, y con media hora alcanza")
+    titulo(s, "Lo que queremos cerrar hoy",
+           "Cuatro puntos abiertos, y lo que ya quedo resuelto por correo")
     vinetas(s, Inches(0.62), Inches(2.0), Inches(6.0), [
-        ("1. La fecha.", " Proponemos el viernes 11 de diciembre, tres o "
-         "cuatro horas. Es el unico dia que el equipo tiene libre completo."),
+        ("1. La altura de los tripodes.", " Necesitamos 4.7 m como minimo "
+         "y 5.6 m idealmente. Si no suben tanto, hacen falta 6 luminarias "
+         "en vez de 5."),
         ("2. El molton.", " Necesitamos cubrir el piso de madera, unos "
          "20 x 3 m. Lo tiene el estudio o lo llevamos nosotros?"),
-        ("3. El kit de reflectores de las STORM.", " Las STORM traen solo el "
-         "de 45 grados en la caja. Tienen tambien los de 15 y 30?"),
-        ("4. El tramite y la operacion.", " Que documento presentamos, a "
-         "quien y quien autoriza, y con que tecnico del estudio se coordina "
-         "el manejo de las luces."),
-    ], tam=16, salto=Pt(12))
+        ("3. El kit de reflectores de las STORM.", " Las STORM traen solo "
+         "el de 45 grados en la caja. Tienen tambien los de 15 y 30?"),
+        ("4. Tarifas y horas.", " Cuanto cuesta el estudio y cuanto el "
+         "servicio del JP, para armar el requerimiento con el area "
+         "administrativa."),
+    ], tam=15, salto=Pt(11))
     vinetas(s, Inches(7.1), Inches(2.0), Inches(5.8), [
-        ("Lo que ya quedo resuelto con su respuesta del 23.",
-         " Marca y modelo los tenemos, y con las fichas verificamos lo que "
-         "nos faltaba: ninguna de las dos parpadea a nuestros tiempos de "
-         "exposicion. Hay parrilla, asi que no llevamos tripodes. Y la "
-         "energia alcanza de sobra, son 7.6 kW."),
-        ("Lo unico que pedimos al tecnico el dia de la sesion.",
-         " Las cuatro STORM en modo High-Speed y a 5600 K, para igualar a la "
-         "LS, que es de temperatura fija. Sin difusores ni softbox, y las "
-         "cinco apuntando rectas hacia abajo."),
-    ], tam=14, salto=Pt(12))
+        ("Las luminarias, desde su correo del 23.", " 4 STORM 1200x y 1 LS "
+         "1200d Pro. Con las fichas verificamos lo que faltaba: ninguna de "
+         "las dos parpadea a nuestros tiempos de exposicion, y la energia "
+         "alcanza de sobra, son 7.6 kW."),
+        ("El montaje, desde su correo del 1.", " Van sobre tripodes, no "
+         "colgadas de la parrilla. La simulacion ya esta rehecha para eso, "
+         "y es la lamina anterior."),
+        ("El pago.", " Por la plataforma Argos, con los chartfields que nos "
+         "pase. El servicio de los JP va aparte."),
+        ("La fecha.", " Viernes 11 de diciembre, tres o cuatro horas."),
+        ("Lo unico que pedimos al tecnico ese dia.", " Las cuatro STORM en "
+         "modo High-Speed y a 5600 K, para igualar a la LS, que es de "
+         "temperatura fija. Sin difusores ni softbox, y las cinco apuntando "
+         "rectas hacia abajo."),
+    ], tam=13, salto=Pt(9))
 
     # -------------------------------------------------------- 9. el cierre
     s = nueva(prs)
@@ -325,6 +346,27 @@ def construir():
           color=NARANJA, negrita=True)
     pie(s, "Diagrama del caso orbital: el cable, las dos camaras en un "
            "extremo, y las dieciseis posiciones del Sol que se simularon.")
+
+    # --------------------------------------------------------- 10. anexo
+    # No se muestra salvo que pregunten. Existe porque la lamina 5 provoca
+    # exactamente una pregunta, por que los cinco picos no son iguales si
+    # las luminarias estan a distancias simetricas, y la respuesta es una
+    # figura, no una frase.
+    s = nueva(prs)
+    titulo(s, "Anexo: por que los cinco picos no son iguales",
+           "Por la onda del cable y por la luminaria del centro, y no "
+           "porque la fila este mal puesta")
+    # Por alto, no por ancho: la figura del informe es casi cuadrada y a
+    # 11.5 in de ancho medía 7.1 in de alto, o sea se salia de la
+    # diapositiva por abajo y se comia el pie.
+    imagen(s, os.path.join(REAL, "fig_altura_tripode.png"),
+           Inches(2.45), Inches(1.62), alto=Inches(5.10))
+    pie(s, "Con el cable perfectamente recto los cuatro STORM dan 79 375, "
+           "79 367, 79 367 y 79 375 lux: identicos. El del centro da el "
+           "71.8 % de eso, que es exactamente la razon de intensidades de la "
+           "LS 1200d Pro, que va al centro a proposito. La onda del cable "
+           "del render, que lo mueve entre 0.68 y 1.69 m de altura, es lo "
+           "que desparaja el resto.")
 
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True)
     prs.save(SALIDA)
