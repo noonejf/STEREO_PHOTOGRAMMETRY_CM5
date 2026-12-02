@@ -52,7 +52,16 @@ AZUL = RGBColor(0x4F, 0xA8, 0xFF)
 W, H = Inches(13.333), Inches(7.5)
 
 
+# Que imagen coloco cada lamina. Se registra aqui en vez de mantener una
+# lista aparte porque una lista aparte se desincroniza: las rutas viven
+# dentro de construir(), y la unica forma de que la carpeta de la reunion
+# lleve exactamente lo que se proyecta es que la anote quien las coloca.
+USADAS: list = []
+_LAMINA = [0]
+
+
 def nueva(prs):
+    _LAMINA[0] += 1
     s = prs.slides.add_slide(prs.slide_layouts[6])
     fondo = s.background.fill
     fondo.solid()
@@ -113,6 +122,7 @@ def imagen(slide, ruta, x, y, ancho=None, alto=None):
         kw["width"] = ancho
     if alto is not None:
         kw["height"] = alto
+    USADAS.append((_LAMINA[0], ruta))
     return slide.shapes.add_picture(ruta, x, y, **kw)
 
 
@@ -136,6 +146,8 @@ def titulo(slide, cadena, sub=None):
 
 
 def construir():
+    USADAS.clear()
+    _LAMINA[0] = 0
     prs = Presentation()
     prs.slide_width, prs.slide_height = W, H
 
@@ -373,6 +385,62 @@ def construir():
     return SALIDA
 
 
+CARPETA = os.path.join(ROOT, "Documentation", "reunion_tv2_4dic")
+
+
+def carpeta_de_reunion(destino=CARPETA):
+    """Una carpeta con todo lo que hace falta llevar a la reunion.
+
+    El PDF no se genera aqui: lo exporta PowerPoint por COM y vive en la
+    carpeta desde antes. Esto copia la presentacion y **las imagenes que
+    de verdad se proyectan**, numeradas por lamina, para poder abrir una
+    sola si el proyector falla o si alguien la pide por correo.
+    """
+    import shutil
+
+    os.makedirs(destino, exist_ok=True)
+    copiados = [("presentacion_luis_tv2.pptx", SALIDA)]
+    shutil.copy2(SALIDA, os.path.join(destino, copiados[0][0]))
+    for lam, ruta in USADAS:
+        nombre = f"lamina{lam:02d}_{os.path.basename(ruta)}"
+        shutil.copy2(ruta, os.path.join(destino, nombre))
+        copiados.append((nombre, ruta))
+
+    indice = [
+        "# Reunion con el TV2, viernes 4 de diciembre de 2026",
+        "",
+        "Copias para llevar. **Nada de esto se edita aqui**: todo se",
+        "regenera con `python tools/armar_presentacion_luis.py --carpeta`,",
+        "y las figuras con `python tools/fig_altura_tripode.py`. Si hay que",
+        "cambiar algo, se cambia en el generador y se vuelve a correr.",
+        "",
+        "| archivo | de donde sale |",
+        "| --- | --- |",
+        "| `presentacion_luis_tv2.pdf` | exportado de la presentacion con "
+        "PowerPoint |",
+    ]
+    for nombre, ruta in copiados:
+        rel = os.path.relpath(ruta, ROOT).replace("\\", "/")
+        indice.append(f"| `{nombre}` | `{rel}` |")
+    indice.append("")
+    with open(os.path.join(destino, "INDICE.md"), "w",
+              encoding="utf-8") as fh:
+        fh.write(os.linesep.join(indice))
+    return destino, len(copiados)
+
+
 if __name__ == "__main__":
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--carpeta", action="store_true",
+                    help="ademas, copiar todo a Documentation/reunion_tv2_4dic")
+    args = ap.parse_args()
+
     ruta = construir()
     print(f"escrito {ruta}  ({os.path.getsize(ruta) / 1e6:.1f} MB)")
+    for lam, img in USADAS:
+        print(f"  lamina {lam:2d}  {os.path.relpath(img, ROOT)}")
+    if args.carpeta:
+        destino, n = carpeta_de_reunion()
+        print(f"copiados {n} archivos a {os.path.relpath(destino, ROOT)}")
