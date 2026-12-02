@@ -34,10 +34,10 @@ simulacion del estudio, que se regenera con ``render_escenario.py`` y con
 ``render_studio_iterations.py``. ``Documentation/Posts_ISSP/figures/`` para
 las ilustraciones del experimento, de ``rotular_ilustraciones_posts.py``:
 **sus rotulos estan en ingles**, porque se hicieron para los posts del
-ISSSP. Y ``data/results/comparacion_trazadores_nudo.png``, de
-``figure_compare_tracers.py --seeds 50023``, que es la unica de todas que
-ya venia en espanol. Si una falta, el guion lo dice y sigue con el resto
-en vez de reventar.
+ISSSP. Y ``data/results/comparacion_trazadores_3escenas.png``, de
+``figure_compare_tracers.py --disposicion columnas``, que es la unica de
+todas que ya venia en espanol. Si una falta, el guion lo dice y sigue con
+el resto en vez de reventar.
 """
 from __future__ import annotations
 
@@ -261,23 +261,27 @@ def construir():
     # -------------------------------------------------- 5. como se resuelve
     s = nueva(prs)
     titulo(s, "El cable se traza entero, no se busca punto por punto",
-           "La misma imagen, trazada por dos algoritmos nuestros, contra "
-           "la forma verdadera")
-    imagen(s, os.path.join(RESULTADOS, "comparacion_trazadores_nudo.png"),
-           Inches(0.62), Inches(1.95), alto=Inches(4.3))
-    vinetas(s, Inches(8.6), Inches(2.1), Inches(4.1), [
+           "Tres imagenes nuestras, cada una trazada por dos algoritmos "
+           "nuestros, contra la forma verdadera")
+    imagen(s, os.path.join(RESULTADOS, "comparacion_trazadores_3escenas.png"),
+           Inches(0.45), Inches(1.72), alto=Inches(5.05))
+    vinetas(s, Inches(7.72), Inches(1.95), Inches(5.1), [
+        ("Arriba el metodo viejo, abajo el de ahora.", " La misma imagen "
+         "para los dos."),
         ("Azul grueso: el cable de verdad.", " Linea fina: por donde creyo "
          "ir el algoritmo."),
-        ("Izquierda, el metodo viejo.", " Se pierde en el primer cruce y "
-         "cubre el 39 % del cable."),
-        ("Derecha, el de ahora.", " Resuelve los cruces antes de caminar y "
-         "cubre el 100 %."),
-        ("Es un caso dificil a proposito.", " El cable del estudio va tenso "
-         "y no se cruza consigo mismo, y ahi los dos aciertan."),
-    ], tam=13, salto=Pt(10))
-    pie(s, "Escena generada por nosotros, con la forma verdadera conocida. "
-           "Son 60 escenas asi las que miden cada cambio del software antes "
-           "de que toque una foto real.")
+        ("Tres formas a proposito dificiles.", " Un muelle, un nudo y una "
+         "marana. En el nudo el metodo viejo se pierde en el primer cruce "
+         "y solo cubre el 39 % del cable."),
+        ("El de ahora cubre el 100 % en las tres.", " Resuelve los cruces "
+         "antes de empezar a caminar, en vez de decidir sobre la marcha."),
+        ("El cable del estudio es el caso facil.", " Va tenso y no se cruza "
+         "consigo mismo, y ahi los dos aciertan. Lo dificil se prueba aqui "
+         "para que lo de alla no sorprenda."),
+    ], tam=13, salto=Pt(9))
+    pie(s, "Escenas generadas por nosotros, con la forma verdadera conocida, "
+           "que es lo que permite puntuar. Son 60 escenas asi las que miden "
+           "cada cambio del software antes de que toque una foto real.")
 
     # ------------------------------------------------ 6. lo que ya se midio
     s = nueva(prs)
@@ -549,8 +553,9 @@ def carpeta_de_reunion(destino=CARPETA):
         "la figura de la altura con `python tools/fig_altura_tripode.py` y",
         "la comparacion de trazadores con `python",
         "tools/figure_compare_tracers.py data/results/"
-        "comparacion_trazadores_nudo.png --seeds 50023`. Si hay que",
-        "cambiar algo, se cambia en el generador y se vuelve a correr.",
+        "comparacion_trazadores_3escenas.png --disposicion columnas`. Si",
+        "hay que cambiar algo, se cambia en el generador y se vuelve a",
+        "correr.",
         "",
         "`FIGURES/` se borra y se reescribe entera en cada corrida.",
         "",

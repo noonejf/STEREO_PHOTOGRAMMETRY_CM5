@@ -42,6 +42,15 @@ TRUTH = (210, 130, 40)        # azul, el camino verdadero
 SMART = (60, 140, 255)
 GRAPH = (90, 240, 90)
 
+# Cabecera del panel y tamano de letra. Son variables y no constantes
+# porque --disposicion columnas los agranda: la misma figura en filas mide
+# 1123x1828, y metida a lo alto de una lamina 16:9 la letra sale a 5 pt.
+CABECERA = 60
+LINEAS = (24, 46)             # linea base de cada renglon de la cabecera
+F_TITULO = 0.62
+F_CIFRAS = (0.48,)            # un tamano por renglon de cifras
+GROSOR = (1,)
+
 
 def panel(mask, gt, path, det, true_ends, colour, title, scores, radius):
     h, w = mask.shape[:2]
@@ -78,16 +87,18 @@ def panel(mask, gt, path, det, true_ends, colour, title, scores, radius):
     crop = img[max(0, ys.min() - pad):ys.max() + pad,
                max(0, xs.min() - pad):xs.max() + pad]
     ch, cw = crop.shape[:2]
-    s = min(PANEL_W / cw, (PANEL_H - 60) / ch)
+    s = min(PANEL_W / cw, (PANEL_H - CABECERA) / ch)
     crop = cv2.resize(crop, (int(cw * s), int(ch * s)),
                       interpolation=cv2.INTER_AREA)
     out = np.zeros((PANEL_H, PANEL_W, 3), np.uint8)
-    oy = 60 + ((PANEL_H - 60) - crop.shape[0]) // 2
+    oy = CABECERA + ((PANEL_H - CABECERA) - crop.shape[0]) // 2
     ox = (PANEL_W - crop.shape[1]) // 2
     out[oy:oy + crop.shape[0], ox:ox + crop.shape[1]] = crop
-    cv2.putText(out, title, (12, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.62, colour, 2)
-    cv2.putText(out, scores, (12, 46), cv2.FONT_HERSHEY_SIMPLEX, 0.48,
-                (235, 235, 235), 1)
+    cv2.putText(out, title, (12, LINEAS[0]),
+                cv2.FONT_HERSHEY_SIMPLEX, F_TITULO, colour, 2)
+    for i, (linea, f, g) in enumerate(zip(scores, F_CIFRAS, GROSOR)):
+        cv2.putText(out, linea, (12, LINEAS[1 + i]),
+                    cv2.FONT_HERSHEY_SIMPLEX, f, (235, 235, 235), g)
     return out
 
 
@@ -98,7 +109,22 @@ def main(argv=None):
     ap.add_argument("--seeds", type=int, nargs="+",
                     default=[50017, 50023, 50001])
     ap.add_argument("--size", type=int, nargs=2, default=(960, 720))
+    ap.add_argument("--disposicion", choices=("filas", "columnas"),
+                    default="filas",
+                    help="filas: una escena por fila, retrato, para leer en "
+                         "pantalla. columnas: una escena por columna, "
+                         "apaisada y con la letra mas grande, para una "
+                         "lamina 16:9")
     args = ap.parse_args(argv)
+
+    global CABECERA, LINEAS, F_TITULO, F_CIFRAS, GROSOR
+    ancha = args.disposicion == "columnas"
+    if ancha:
+        # Proyectado, un panel mide dos pulgadas y media de ancho, asi que
+        # la cifra que se lee de lejos tiene que ocupar su buena parte. Va
+        # sola en su renglon y grande; el orden y el F1 debajo y pequenos.
+        CABECERA, LINEAS = 150, (34, 84, 128)
+        F_TITULO, F_CIFRAS, GROSOR = 1.05, (1.45, 0.82), (3, 2)
 
     rows = []
     for seed in args.seeds:
@@ -124,33 +150,65 @@ def main(argv=None):
         g_p = parametric_agreement(gp or [], xy, (w, h), r)
 
         def fmt(d, q):
+            if ancha:
+                return (f"cubre {100*d['recall']:.0f}%",
+                        f"en orden {100*q['order']:.0f}%   F1 "
+                        f"{100*d['f1']:.0f}")
             return (f"cubre {100*d['recall']:.0f}%   EN ORDEN "
-                    f"{100*q['order']:.0f}%   F1 {100*d['f1']:.1f}")
+                    f"{100*q['order']:.0f}%   F1 {100*d['f1']:.1f}",)
         left = panel(mask, xy, trk.path, [a, b], true_ends, SMART,
                      "SmartWireTracker", fmt(s_a, s_p), r)
         right = panel(mask, xy, gp, [a, b], true_ends, GRAPH,
                       "graph_tracer", fmt(g_a, g_p), r)
-        sep = np.full((PANEL_H, 3, 3), 40, np.uint8)
-        band = np.hstack([left, sep, right])
-        tag = np.zeros((30, band.shape[1], 3), np.uint8)
-        cv2.putText(tag, f"{meta['shape']}  seed {seed}   "
-                         f"error de los extremos detectados: {e_err:.0f} px",
-                    (12, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
-        rows.append(np.vstack([tag, band]))
+        if ancha:
+            # El rotulo de la escena tiene que caber en un panel y no en
+            # dos, asi que aqui va sin el numero de semilla.
+            tag = np.zeros((52, PANEL_W, 3), np.uint8)
+            cv2.putText(tag, f"{meta['shape']}   extremos a {e_err:.0f} px",
+                        (12, 36), cv2.FONT_HERSHEY_SIMPLEX, 0.95,
+                        (255, 255, 255), 2)
+            sep = np.full((4, PANEL_W, 3), 40, np.uint8)
+            rows.append(np.vstack([tag, left, sep, right]))
+        else:
+            sep = np.full((PANEL_H, 3, 3), 40, np.uint8)
+            band = np.hstack([left, sep, right])
+            tag = np.zeros((30, band.shape[1], 3), np.uint8)
+            cv2.putText(tag, f"{meta['shape']}  seed {seed}   "
+                             f"error de los extremos detectados: {e_err:.0f} px",
+                        (12, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.55,
+                        (255, 255, 255), 1)
+            rows.append(np.vstack([tag, band]))
         print(f"{meta['shape']:<9} seed {seed}  ends {e_err:5.1f} px  "
               f"smart F1 {100*s_a['f1']:5.1f} orden {100*s_p['order']:5.1f}  "
               f"grafo F1 {100*g_a['f1']:5.1f} orden {100*g_p['order']:5.1f}",
               flush=True)
 
-    legend = np.zeros((34, rows[0].shape[1], 3), np.uint8)
-    cv2.putText(legend, "azul grueso = hilo verdadero    linea fina = lo trazado, "
-                        "OSCURO donde empieza y CLARO donde acaba    "
-                        "circulo = extremo real    punto = extremo detectado",
-                (12, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (200, 200, 200), 1)
-    gap = np.full((8, rows[0].shape[1], 3), 20, np.uint8)
-    fig = legend
-    for r_ in rows:
-        fig = np.vstack([fig, gap, r_])
+    if ancha:
+        sep = np.full((rows[0].shape[0], 6, 3), 20, np.uint8)
+        cuerpo = rows[0]
+        for r_ in rows[1:]:
+            cuerpo = np.hstack([cuerpo, sep, r_])
+        legend = np.zeros((66, cuerpo.shape[1], 3), np.uint8)
+        for i, linea in enumerate(
+                ("azul grueso = el cable de verdad      linea fina = por "
+                 "donde fue el algoritmo, OSCURA donde empieza y CLARA "
+                 "donde acaba",
+                 "circulo = extremo real      punto = extremo que encontro "
+                 "el detector")):
+            cv2.putText(legend, linea, (12, 26 + 30 * i),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.58, (200, 200, 200), 1)
+        fig = np.vstack([cuerpo, np.full((8, cuerpo.shape[1], 3), 20,
+                                         np.uint8), legend])
+    else:
+        legend = np.zeros((34, rows[0].shape[1], 3), np.uint8)
+        cv2.putText(legend, "azul grueso = hilo verdadero    linea fina = lo trazado, "
+                            "OSCURO donde empieza y CLARO donde acaba    "
+                            "circulo = extremo real    punto = extremo detectado",
+                    (12, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (200, 200, 200), 1)
+        gap = np.full((8, rows[0].shape[1], 3), 20, np.uint8)
+        fig = legend
+        for r_ in rows:
+            fig = np.vstack([fig, gap, r_])
     cv2.imwrite(args.out, fig)
     print("escrito", args.out)
     return 0

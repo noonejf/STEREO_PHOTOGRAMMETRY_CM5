@@ -4,8 +4,9 @@ Copias para llevar. **Nada de esto se edita aqui**: todo se
 regenera con `python tools/armar_presentacion_luis.py --carpeta`,
 la figura de la altura con `python tools/fig_altura_tripode.py` y
 la comparacion de trazadores con `python
-tools/figure_compare_tracers.py data/results/comparacion_trazadores_nudo.png --seeds 50023`. Si hay que
-cambiar algo, se cambia en el generador y se vuelve a correr.
+tools/figure_compare_tracers.py data/results/comparacion_trazadores_3escenas.png --disposicion columnas`. Si
+hay que cambiar algo, se cambia en el generador y se vuelve a
+correr.
 
 `FIGURES/` se borra y se reescribe entera en cada corrida.
 
@@ -17,7 +18,7 @@ cambiar algo, se cambia en el generador y se vuelve a correr.
 | `FIGURES/lamina02_tv2_elevacion.png` | `SIMULATION/experimentos/escenario/tv2_elevacion.png` |
 | `FIGURES/lamina03_fig_post1_rig.png` | `Documentation/Posts_ISSP/figures/fig_post1_rig.png` |
 | `FIGURES/lamina04_fig_post2_problem_solution.png` | `Documentation/Posts_ISSP/figures/fig_post2_problem_solution.png` |
-| `FIGURES/lamina05_comparacion_trazadores_nudo.png` | `data/results/comparacion_trazadores_nudo.png` |
+| `FIGURES/lamina05_comparacion_trazadores_3escenas.png` | `data/results/comparacion_trazadores_3escenas.png` |
 | `FIGURES/lamina06_fig_post4_darkbox.png` | `Documentation/Posts_ISSP/figures/fig_post4_darkbox.png` |
 | `FIGURES/lamina06_fig_post1_pair.jpg` | `Documentation/Posts_ISSP/figures/fig_post1_pair.jpg` |
 | `FIGURES/lamina07_fig_gui_sphere.png` | `Documentation/Posts_ISSP/figures/fig_gui_sphere.png` |

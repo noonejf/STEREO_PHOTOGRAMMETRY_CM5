@@ -10,7 +10,7 @@
 # ella un clon limpio arma el mazo con un hueco. Con la forma de arriba,
 # /data/results/, git ni siquiera entra a la carpeta y la excepcion no
 # tiene efecto; por eso el asterisco.
-!/data/results/comparacion_trazadores_nudo.png
+!/data/results/comparacion_trazadores_3escenas.png
 /output/
 /build/
 /dist/
