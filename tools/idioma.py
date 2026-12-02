@@ -27,6 +27,29 @@ _IDIOMA = "es"
 _FALTAN: set = set()
 
 EN = {
+    # ------------------------------------------- fig_elevacion_tv2.py
+    "tiro {v} m": "throw {v} m",
+    "huella {v} m": "footprint {v} m",
+    "una cada {v} m": "one every {v} m",
+    "{v} m de cable": "{v} m of tether",
+    "5 luminarias reales a 6.0 m,\napuntando rectas hacia abajo":
+        "5 real fixtures at 6.0 m,\npointing straight down",
+    "la del centro es la LS 1200d Pro,\nun 28 % menos intensa "
+    "que las STORM":
+        "the middle one is the LS 1200d Pro,\n28 % less intense "
+        "than the STORMs",
+    "par estereo,\nbase 100 mm": "stereo pair,\n100 mm baseline",
+    "cable de 1 mm,\ndibujado 150 veces\nmas gordo":
+        "1 mm tether,\ndrawn 150 times\nthicker",
+    "molton negro de 20 x 3 m\nsobre el piso de madera":
+        "20 x 3 m of black molton\nover the wooden floor",
+    "el techo del estudio esta a 10 m: fuera del dibujo":
+        "the studio ceiling is at 10 m: outside this drawing",
+    "Elevacion a escala, del mismo modelo con el que se renderiza el "
+    "experimento. Lo unico exagerado es el grosor del cable.":
+        "Elevation to scale, from the same model the experiment is "
+        "rendered with. The only thing exaggerated is how thick the "
+        "tether is drawn.",
     # ------------------------------------------- fig_altura_tripode.py
     "Lo que recibe el cable a cada altura":
         "What the tether gets at each height",

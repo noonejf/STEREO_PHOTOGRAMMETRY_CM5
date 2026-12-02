@@ -34,7 +34,11 @@ DEST = os.path.join(ROOT, "Documentation", "LINKU_Experiment_TV2", "Images")
 #: origen -> nombre en el documento. Un ``.jpg`` de destino recomprime.
 FIGURAS = {
     "escenario/tv2_tres_cuartos_en.png": "sim_montage_threequarter.jpg",
-    "escenario/tv2_elevacion_en.png": "sim_montage_elevation.jpg",
+    # El dibujo de tools/fig_elevacion_tv2.py y no el render
+    # ortografico: el pie de la figura 5 es "the 4.5 m spacing
+    # against the 4.5 m throw" y el dibujo es el unico de los dos
+    # que acota las dos cosas.
+    "escenario/tv2_elevacion_plano_en.png": "sim_montage_elevation.jpg",
     "escenario/tv2_planta_en.png": "sim_montage_plan.jpg",
     "escenario/orbita_esfera.png": "sun_sphere_scene.jpg",
     "estudio_luminarias_reales/fig_cuarto_lux_en.png":

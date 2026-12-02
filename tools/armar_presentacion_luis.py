@@ -25,9 +25,10 @@ dos archivos. Si cambia el montaje, se cambian alli primero.
 
 **Ampliada el 2 de diciembre con el experimento explicado.** El mazo
 saltaba de "que es el proyecto" a "cuanto espacio necesito", y Luis se
-quedaba sin saber que se mide ni por que es dificil. Las laminas 3 a 8
+quedaba sin saber que se mide ni por que es dificil. Las laminas 4 a 9
 cubren eso: el equipo, el problema, el trazado, lo ya medido en la caja
-oscura, el software y el salto al cuarto grande.
+oscura, el software y el salto al cuarto grande. La 3, la elevacion del
+montaje, se dibuja con ``tools/fig_elevacion_tv2.py``.
 
 Las imagenes salen de tres sitios. ``SIMULATION/experimentos/`` para la
 simulacion del estudio, que se regenera con ``render_escenario.py`` y con
@@ -203,21 +204,38 @@ def construir():
     titulo(s, "Que es, en una frase",
            "Dos satelites unidos por un cable, y una camara que mide ese "
            "cable sin tocarlo")
-    vinetas(s, Inches(0.62), Inches(1.95), Inches(5.4), [
+    # En rejilla de dos por dos. La elevacion se fue a su propia lamina,
+    # y con el hueco que dejo una sola columna ocupaba media lamina y una
+    # de ancho entero daba renglones de mas de cien caracteres.
+    REJILLA = (
         ("Medimos un cable de 1 mm", " tendido en el vacio, en tres "
          "dimensiones, con dos camaras separadas 100 mm."),
-        ("El resultado no es una foto", ", son numeros: largo del cable, "
-         "cuanto se curva, a que distancia esta cada tramo."),
         ("Antes de volar hay que probarlo", " en tierra, y hace falta un "
          "espacio largo, oscuro y con luz controlada. De ahi el estudio."),
+        ("El resultado no es una foto", ", son numeros: largo del cable, "
+         "cuanto se curva, a que distancia esta cada tramo."),
         ("Ya esta simulado con SUS luminarias", ". Rehicimos la simulacion "
          "con las cuatro STORM 1200x y la LS 1200d Pro en cuanto nos paso "
          "los modelos."),
-    ], tam=16)
-    imagen(s, os.path.join(ESC, "tv2_elevacion.png"),
-           Inches(6.3), Inches(2.1), ancho=Inches(6.6))
-    pie(s, "Vista de perfil del estudio simulado. Alturas y distancias "
-           "reales; el grosor del cable, no.")
+    )
+    for i, item in enumerate(REJILLA):
+        vinetas(s, Inches(0.62 + 6.33 * (i % 2)), Inches(2.25 + 2.45 * (i // 2)),
+                Inches(5.75), [item], tam=19)
+    pie(s, "La sesion es una tarde en su estudio, con el cuarto a oscuras.")
+
+    # --------------------------------------------------- 3. el montaje
+    # La elevacion sale de tools/fig_elevacion_tv2.py y no del render
+    # ortografico tv2_elevacion.png, que es el mismo montaje pero con los
+    # rotulos posados encima del dibujo, sin flechas y sin una sola cota.
+    # Necesita la lamina entera: a media lamina su letra cae a 6 pt.
+    s = nueva(prs)
+    titulo(s, "El montaje, visto de perfil",
+           "A escala, con las tres cifras que deciden el dia de la sesion")
+    imagen(s, os.path.join(ESC, "tv2_elevacion_plano.png"),
+           Inches(0.62), Inches(1.78), ancho=Inches(12.1))
+    pie(s, "Las luminarias van a 6.0 m, que es la altura a la que su cono "
+           "de 45 grados cubre el tramo que le toca. El cable va a 1.5 m "
+           "del piso para poder tenderlo a mano, sin andamio.")
 
     # ----------------------------------------------------- 3. el instrumento
     # Las seis laminas que siguen son el experimento explicado, y no
