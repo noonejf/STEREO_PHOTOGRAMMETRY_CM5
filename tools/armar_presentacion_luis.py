@@ -23,9 +23,21 @@ a 1.5 m del piso y molton negro obligatorio. El plan esta en
 **No inventes cifras aqui.** Cada numero de estas laminas sale de uno de esos
 dos archivos. Si cambia el montaje, se cambian alli primero.
 
-Las imagenes salen de ``SIMULATION/experimentos/``, que se regeneran con
-``render_escenario.py`` y con ``render_studio_iterations.py``. Si una falta, el
-guion lo dice y sigue con el resto en vez de reventar.
+**Ampliada el 2 de diciembre con el experimento explicado.** El mazo
+saltaba de "que es el proyecto" a "cuanto espacio necesito", y Luis se
+quedaba sin saber que se mide ni por que es dificil. Las laminas 3 a 8
+cubren eso: el equipo, el problema, el trazado, lo ya medido en la caja
+oscura, el software y el salto al cuarto grande.
+
+Las imagenes salen de tres sitios. ``SIMULATION/experimentos/`` para la
+simulacion del estudio, que se regenera con ``render_escenario.py`` y con
+``render_studio_iterations.py``. ``Documentation/Posts_ISSP/figures/`` para
+las ilustraciones del experimento, de ``rotular_ilustraciones_posts.py``:
+**sus rotulos estan en ingles**, porque se hicieron para los posts del
+ISSSP. Y ``data/results/comparacion_trazadores_nudo.png``, de
+``figure_compare_tracers.py --seeds 50023``, que es la unica de todas que
+ya venia en espanol. Si una falta, el guion lo dice y sigue con el resto
+en vez de reventar.
 """
 from __future__ import annotations
 
@@ -41,6 +53,8 @@ ESC = os.path.join(ROOT, "SIMULATION", "experimentos", "escenario")
 REAL = os.path.join(ROOT, "SIMULATION", "experimentos",
                     "estudio_luminarias_reales")
 VISTAS = os.path.join(REAL, "vistas")
+POSTS = os.path.join(ROOT, "Documentation", "Posts_ISSP", "figures")
+RESULTADOS = os.path.join(ROOT, "data", "results")
 SALIDA = os.path.join(ROOT, "Documentation", "presentacion_luis_tv2.pptx")
 
 FONDO = RGBColor(0x12, 0x14, 0x18)
@@ -126,6 +140,22 @@ def imagen(slide, ruta, x, y, ancho=None, alto=None):
     return slide.shapes.add_picture(ruta, x, y, **kw)
 
 
+def recorte_arriba(pic, frac):
+    """Tapa una banda superior de la imagen sin deformarla.
+
+    Hace falta porque las ilustraciones de ``Documentation/Posts_ISSP``
+    traen su propio titulo en ingles quemado en el pixel, y en una lamina
+    que ya tiene titulo en espanol eso se lee como un error. Recortar por
+    ``crop_top`` deja el marco del mismo alto, asi que hay que bajar el
+    alto en la misma fraccion o la figura sale estirada.
+    """
+    if pic is None:
+        return pic
+    pic.crop_top = frac
+    pic.height = int(round(pic.height * (1.0 - frac)))
+    return pic
+
+
 def rotulo(slide, x, y, w, cadena, color=TINTA):
     """Titulillo centrado bajo una imagen de una tira."""
     texto(slide, x, y, w, Inches(0.45), cadena, tam=14, color=color,
@@ -189,7 +219,123 @@ def construir():
     pie(s, "Vista de perfil del estudio simulado. Alturas y distancias "
            "reales; el grosor del cable, no.")
 
-    # ------------------------------------------------------- 3. el montaje
+    # ----------------------------------------------------- 3. el instrumento
+    # Las seis laminas que siguen son el experimento explicado, y no
+    # estaban: el mazo saltaba de "que es" a "cuanto espacio necesito".
+    # Las ilustraciones salen de Documentation/Posts_ISSP/figures, que se
+    # hicieron para los posts del ISSSP, y por eso sus rotulos estan en
+    # ingles. Se regeneran con tools/rotular_ilustraciones_posts.py.
+    s = nueva(prs)
+    titulo(s, "Con que se mide",
+           "Dos camaras iguales en una sola pieza rigida")
+    # Bajada a 2.75: la figura es muy apaisada y arriba dejaba un hueco
+    # de pulgada y media bajo la imagen con la columna de texto llena.
+    imagen(s, os.path.join(POSTS, "fig_post1_rig.png"),
+           Inches(0.62), Inches(2.75), ancho=Inches(7.3))
+    vinetas(s, Inches(8.25), Inches(2.2), Inches(4.45), [
+        ("Dos camaras de 12 megapixeles", ", con lentes de 8 mm, las dos "
+         "mirando al mismo sitio."),
+        ("Separadas 100 mm", ". Esa separacion es la que da la "
+         "profundidad: cada camara ve el cable desde un punto distinto y "
+         "la diferencia entre las dos imagenes es la distancia."),
+        ("La pieza es rigida a proposito", ". Si una camara se mueve "
+         "respecto de la otra despues de calibrar, la medida se mueve con "
+         "ella."),
+        ("Detras va una Raspberry Pi", " que dispara las dos a la vez y "
+         "guarda el par."),
+    ], tam=14, salto=Pt(9))
+    pie(s, "Soporte impreso en 3D, el mismo que se lleva al estudio. "
+           "Ilustracion a partir del CAD.")
+
+    # ------------------------------------------------- 4. por que es dificil
+    s = nueva(prs)
+    titulo(s, "Por que un cable es dificil de medir",
+           "Dos trozos del mismo cable son identicos, asi que la vision "
+           "estereo de siempre no sabe cual es cual")
+    imagen(s, os.path.join(POSTS, "fig_post2_problem_solution.png"),
+           Inches(0.62), Inches(1.95), ancho=Inches(12.1))
+    pie(s, "Izquierda: dos parches del mismo cordon, ampliados. La "
+           "receta normal busca puntos parecidos, y aqui todo se parece. "
+           "Derecha: lo que hacemos en vez de eso, trazar la curva entera "
+           "en cada camara y emparejarla punto a punto.")
+
+    # -------------------------------------------------- 5. como se resuelve
+    s = nueva(prs)
+    titulo(s, "El cable se traza entero, no se busca punto por punto",
+           "La misma imagen, trazada por dos algoritmos nuestros, contra "
+           "la forma verdadera")
+    imagen(s, os.path.join(RESULTADOS, "comparacion_trazadores_nudo.png"),
+           Inches(0.62), Inches(1.95), alto=Inches(4.3))
+    vinetas(s, Inches(8.6), Inches(2.1), Inches(4.1), [
+        ("Azul grueso: el cable de verdad.", " Linea fina: por donde creyo "
+         "ir el algoritmo."),
+        ("Izquierda, el metodo viejo.", " Se pierde en el primer cruce y "
+         "cubre el 39 % del cable."),
+        ("Derecha, el de ahora.", " Resuelve los cruces antes de caminar y "
+         "cubre el 100 %."),
+        ("Es un caso dificil a proposito.", " El cable del estudio va tenso "
+         "y no se cruza consigo mismo, y ahi los dos aciertan."),
+    ], tam=13, salto=Pt(10))
+    pie(s, "Escena generada por nosotros, con la forma verdadera conocida. "
+           "Son 60 escenas asi las que miden cada cambio del software antes "
+           "de que toque una foto real.")
+
+    # ------------------------------------------------ 6. lo que ya se midio
+    s = nueva(prs)
+    titulo(s, "Lo que ya se midio",
+           "Una caja oscura de mesa, con una lampara haciendo de Sol")
+    imagen(s, os.path.join(POSTS, "fig_post4_darkbox.png"),
+           Inches(0.62), Inches(2.0), alto=Inches(3.9))
+    imagen(s, os.path.join(POSTS, "fig_post1_pair.jpg"),
+           Inches(5.75), Inches(2.55), ancho=Inches(7.0))
+    rotulo(s, Inches(0.62), Inches(6.0), Inches(4.7),
+           "La caja, sin el panel de delante")
+    rotulo(s, Inches(5.75), Inches(5.35), Inches(7.0),
+           "Un par real: la misma cuerda desde las dos camaras",
+           color=NARANJA)
+    pie(s, "La cuerda sale corrida de una imagen a la otra, y ese corrimiento "
+           "es la distancia. La caja da oscuridad pero no da 18 m, y por eso "
+           "hace falta el estudio.")
+
+    # ----------------------------------------------------- 7. el software
+    s = nueva(prs)
+    titulo(s, "El software ya esta hecho",
+           "Calibracion, deteccion del cable, trazado y medida, todo en una "
+           "sola aplicacion")
+    imagen(s, os.path.join(POSTS, "fig_gui_sphere.png"),
+           Inches(0.62), Inches(1.95), ancho=Inches(8.6))
+    vinetas(s, Inches(9.45), Inches(2.1), Inches(3.3), [
+        ("Esta es la pantalla de simulacion", ", que solo lee lo ya medido."),
+        ("A la derecha, el par", " que ven las dos camaras con el Sol en "
+         "una direccion concreta."),
+        ("Sobre cable tenso simulado", " el error de largo fue 9.4 % y "
+         "9.1 %, dentro del 10 % que nos pusimos."),
+        ("Lo que falta son datos reales", " a 18 m. Eso es exactamente lo "
+         "que da la sesion."),
+    ], tam=13, salto=Pt(10))
+    pie(s, "Captura de la aplicacion. Las cifras salen de los CSV de la "
+           "simulacion, que estan versionados.")
+
+    # ------------------------------------------------ 8. el salto al estudio
+    s = nueva(prs)
+    titulo(s, "Por eso hace falta un cuarto oscuro entero",
+           "La misma idea de la caja, a escala real")
+    recorte_arriba(
+        imagen(s, os.path.join(POSTS, "fig_post3_studio.png"),
+               Inches(0.62), Inches(1.9), ancho=Inches(7.65)),
+        0.075)
+    vinetas(s, Inches(8.6), Inches(2.1), Inches(4.1), [
+        ("18 m de cable", ", que es lo que no cabe en una caja."),
+        ("Las dos camaras en un extremo", ", quietas, mirando a lo largo "
+         "del cable."),
+        ("Cinco luminarias encima", ", apuntando rectas hacia abajo."),
+        ("El piso de madera hay que taparlo", ". Es lo que mas estorba, y "
+         "mas adelante esta medido."),
+    ], tam=14, salto=Pt(10))
+    pie(s, "Ilustracion del montaje. El cable y las camaras estan dibujados "
+           "mas grandes que en la realidad.")
+
+    # ------------------------------------------------------- 9. el montaje
     s = nueva(prs)
     titulo(s, "El montaje", "Lo que ocuparia el estudio durante la sesion")
     imagen(s, os.path.join(ESC, "tv2_planta.png"),
@@ -208,7 +354,7 @@ def construir():
            "grados sobre el cable: por eso van una cada 4.5 m y no mas "
            "separadas.")
 
-    # --------------------------------------------- 4. lo que ve la camara
+    # -------------------------------------------- 10. lo que ve la camara
     s = nueva(prs)
     titulo(s, "Lo que ve la camara",
            "Un hilo muy fino sobre fondo negro, y el piso iluminado detras")
@@ -227,7 +373,7 @@ def construir():
     pie(s, "Render de la simulacion con las cinco luminarias reales, camara "
            "izquierda, 4056 x 3040, reducido y aclarado con gamma 0.42.")
 
-    # ------------------------------------ 5. que altura necesitan los tripodes
+    # ----------------------------------- 11. que altura necesitan los tripodes
     # Antes decia "por que la fila va a 6 m y no justo encima del cable" y
     # mostraba fig_cuarto_lux.png, cuya cuarta curva era un control absurdo
     # a 0.5 m del cable. Luis confirmo el 1 de diciembre que no hay parrilla
@@ -237,28 +383,21 @@ def construir():
     titulo(s, "Que altura necesitan los tripodes",
            "Lo que decide no es la potencia, es si las huellas de los conos "
            "se tocan")
-    # Centrada y a 4.35 in de alto: al ancho completo son 5.1 in y tapaba
-    # las vinetas y el pie.
-    imagen(s, os.path.join(REAL, "fig_altura_tripode_lamina.png"),
-           Inches(1.48), Inches(1.60), alto=Inches(4.35))
-    for k, (x, enc, resto) in enumerate((
-            (0.62, "4.7 m es el minimo.",
-             " A 4.0 m el punto mas oscuro cae a 1 803 lux, la mitad de lo "
-             "que hace falta, y a 3.0 m a 125."),
-            (4.90, "5.6 m es lo ideal, y mas alto no es mejor.",
-             " Ahi el punto mas oscuro llega a 4 476 lux, su maximo, y de "
-             "ahi para arriba empeora."),
-            (9.18, "Si los tripodes no llegan, se acercan.",
-             " A 4.0 m harian falta 6 luminarias en vez de 5, una cada "
-             "3.6 m, y a 3.0 m, ocho."))):
-        vinetas(s, Inches(x), Inches(6.05), Inches(3.95), [(enc, resto)],
-                tam=11.5)
-    pie(s, "Modelo de fuente puntual con las candelas de la ficha de cada "
-           "luminaria; el render de Cycles entrega un 30 % mas, asi que es "
-           "la cota pesimista. El umbral apenas se mueve si el cable va "
-           "perfectamente recto: 4.8 m en vez de 4.7.")
+    # La figura completa del informe, no la version simplificada. Jose la
+    # pidio asi el 2 de diciembre y la explica el mismo, de modo que la
+    # lamina le cede todo el espacio y se queda sin vinetas: las tres que
+    # habia repetian en texto lo que la figura ya rotula. Por alto y no
+    # por ancho, que al ancho completo se sale de la diapositiva.
+    imagen(s, os.path.join(REAL, "fig_altura_tripode.png"),
+           Inches(2.33), Inches(1.52), alto=Inches(5.25))
+    pie(s, "4.7 m es el minimo y 5.6 m el optimo; mas alto empeora. Modelo "
+           "de fuente puntual con las candelas de la ficha de cada "
+           "luminaria, asi que es la cota pesimista: el render de Cycles "
+           "entrega un 30 % mas. Los cinco picos no son iguales por la onda "
+           "del cable y porque la del centro es la LS 1200d Pro, que da el "
+           "71.8 % de una STORM.")
 
-    # ------------------------------------------ 6. las luminarias apuntan
+    # ----------------------------------------- 12. las luminarias apuntan
     s = nueva(prs)
     titulo(s, "Las luminarias apuntan rectas hacia abajo",
            "Es la unica instruccion de montaje que no es obvia, y esta "
@@ -285,7 +424,7 @@ def construir():
            "potencia. El conteo de bocas se hace sobre el render completo: en "
            "estas copias reducidas solo se ven las mas brillantes.")
 
-    # ----------------------------------------------------------- 7. el piso
+    # ---------------------------------------------------------- 13. el piso
     s = nueva(prs)
     titulo(s, "El piso de madera es el problema, no la pared",
            "La misma escena, lo unico que cambia es que hay tela negra o no")
@@ -304,7 +443,7 @@ def construir():
            "par con y sin tela se renderizo con el haz inclinado 40 grados, "
            "de ahi la boca de luminaria que se ve arriba en las dos.")
 
-    # --------------------------- 8. la agenda del viernes, al dia del 1 dic
+    # -------------------------- 14. la agenda del viernes, al dia del 1 dic
     # Reescrita tras la respuesta de Luis del 1 de diciembre. Lo que decia
     # antes contradecia esa respuesta en dos puntos: daba la fecha del 11
     # por proponer cuando ya quedo, y afirmaba "hay parrilla, asi que no
@@ -341,7 +480,7 @@ def construir():
          "rectas hacia abajo."),
     ], tam=13, salto=Pt(9))
 
-    # -------------------------------------------------------- 9. el cierre
+    # ------------------------------------------------------- 15. el cierre
     s = nueva(prs)
     imagen(s, os.path.join(ESC, "orbita_anillo.png"),
            Inches(6.4), Inches(1.5), ancho=Inches(6.6))
@@ -359,26 +498,9 @@ def construir():
     pie(s, "Diagrama del caso orbital: el cable, las dos camaras en un "
            "extremo, y las dieciseis posiciones del Sol que se simularon.")
 
-    # --------------------------------------------------------- 10. anexo
-    # No se muestra salvo que pregunten. Existe porque la lamina 5 provoca
-    # exactamente una pregunta, por que los cinco picos no son iguales si
-    # las luminarias estan a distancias simetricas, y la respuesta es una
-    # figura, no una frase.
-    s = nueva(prs)
-    titulo(s, "Anexo: por que los cinco picos no son iguales",
-           "Por la onda del cable y por la luminaria del centro, y no "
-           "porque la fila este mal puesta")
-    # Por alto, no por ancho: la figura del informe es casi cuadrada y a
-    # 11.5 in de ancho medía 7.1 in de alto, o sea se salia de la
-    # diapositiva por abajo y se comia el pie.
-    imagen(s, os.path.join(REAL, "fig_altura_tripode.png"),
-           Inches(2.45), Inches(1.62), alto=Inches(5.10))
-    pie(s, "Con el cable perfectamente recto los cuatro STORM dan 79 375, "
-           "79 367, 79 367 y 79 375 lux: identicos. El del centro da el "
-           "71.8 % de eso, que es exactamente la razon de intensidades de la "
-           "LS 1200d Pro, que va al centro a proposito. La onda del cable "
-           "del render, que lo mueve entre 0.68 y 1.69 m de altura, es lo "
-           "que desparaja el resto.")
+    # El anexo que habia aqui mostraba fig_altura_tripode.png para
+    # contestar por que los cinco picos no son iguales. Esa figura es
+    # ahora la lamina 11, asi que el anexo repetia la imagen entera.
 
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True)
     prs.save(SALIDA)
@@ -395,24 +517,43 @@ def carpeta_de_reunion(destino=CARPETA):
     carpeta desde antes. Esto copia la presentacion y **las imagenes que
     de verdad se proyectan**, numeradas por lamina, para poder abrir una
     sola si el proyector falla o si alguien la pide por correo.
+
+    Las imagenes van a ``FIGURES/`` y se borra lo que haya antes, porque
+    renumerar las laminas deja copias viejas con el nombre que ya no
+    corresponde. Jose movio las imagenes a esa subcarpeta a mano el 2 de
+    diciembre; esto respeta esa organizacion en vez de volver a llenarle
+    la raiz.
     """
     import shutil
 
-    os.makedirs(destino, exist_ok=True)
+    # Se vacia el contenido en vez de borrar la carpeta: en Windows, con
+    # el Explorador abierto ahi, os.rmdir de la carpeta misma falla con
+    # acceso denegado aunque sus archivos si se dejen borrar.
+    figuras = os.path.join(destino, "FIGURES")
+    os.makedirs(figuras, exist_ok=True)
+    for viejo in os.listdir(figuras):
+        ruta = os.path.join(figuras, viejo)
+        if os.path.isfile(ruta):
+            os.remove(ruta)
     copiados = [("presentacion_luis_tv2.pptx", SALIDA)]
     shutil.copy2(SALIDA, os.path.join(destino, copiados[0][0]))
     for lam, ruta in USADAS:
         nombre = f"lamina{lam:02d}_{os.path.basename(ruta)}"
-        shutil.copy2(ruta, os.path.join(destino, nombre))
-        copiados.append((nombre, ruta))
+        shutil.copy2(ruta, os.path.join(figuras, nombre))
+        copiados.append((f"FIGURES/{nombre}", ruta))
 
     indice = [
         "# Reunion con el TV2, viernes 4 de diciembre de 2026",
         "",
         "Copias para llevar. **Nada de esto se edita aqui**: todo se",
         "regenera con `python tools/armar_presentacion_luis.py --carpeta`,",
-        "y las figuras con `python tools/fig_altura_tripode.py`. Si hay que",
+        "la figura de la altura con `python tools/fig_altura_tripode.py` y",
+        "la comparacion de trazadores con `python",
+        "tools/figure_compare_tracers.py data/results/"
+        "comparacion_trazadores_nudo.png --seeds 50023`. Si hay que",
         "cambiar algo, se cambia en el generador y se vuelve a correr.",
+        "",
+        "`FIGURES/` se borra y se reescribe entera en cada corrida.",
         "",
         "| archivo | de donde sale |",
         "| --- | --- |",

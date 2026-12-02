@@ -5,7 +5,12 @@
 # --- El Problema Principal (Archivos Grandes de Salida) ---
 # Ignora los directorios que contienen resultados generados,
 # como nubes de puntos, mallas, mapas de profundidad, etc.
-/data/results/
+/data/results/*
+# Esta si se versiona: es la lamina 5 de la presentacion del TV2, y sin
+# ella un clon limpio arma el mazo con un hueco. Con la forma de arriba,
+# /data/results/, git ni siquiera entra a la carpeta y la excepcion no
+# tiene efecto; por eso el asterisco.
+!/data/results/comparacion_trazadores_nudo.png
 /output/
 /build/
 /dist/
