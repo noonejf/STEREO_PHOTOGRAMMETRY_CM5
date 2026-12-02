@@ -28,6 +28,34 @@ _FALTAN: set = set()
 
 EN = {
     # ------------------------------------------- fig_altura_tripode.py
+    "CUMPLE": "IT HOLDS",
+    "NO CUMPLE": "IT DOES NOT",
+    "cable del render, con onda":
+        "the rendered tether, with its wave",
+    "cable perfectamente recto":
+        "a perfectly straight tether",
+    "mejor altura posible,\n{h} m y {v} lx":
+        "best height there is,\n{h} m and {v} lx",
+    "El cable del render, que tiene onda: los picos salen desparejos":
+        "The rendered tether, which has a wave: the peaks come out "
+        "uneven",
+    "El mismo calculo con el cable recto: los cuatro STORM dan lo mismo":
+        "The same sum with a straight tether: the four STORM give the "
+        "same",
+    "La curva que decide: cada punto es un perfil entero\n"
+    "de la izquierda, reducido a su peor valor":
+        "The curve that decides: each point is one whole profile\n"
+        "from the left, reduced to its worst value",
+    "Las cinco luminarias del estudio, 4 STORM 1200x y 1 LS 1200d Pro, haz "
+    "vertical, cable a 1.5 m y 18 m de tramo util. Modelo de fuente puntual "
+    "con perfil cos^n, sin rebotes de pared ni perdidas por suciedad: el "
+    "render de Cycles entrega un 30 % mas. Si el tripode no sube, la salida "
+    "es acercarlas: ":
+        "The studio's five fixtures, 4 STORM 1200x and 1 LS 1200d Pro, "
+        "vertical beam, tether at 1.5 m over an 18 m working span. Point "
+        "source model with a cos^n profile, no wall bounce and no losses "
+        "to dirt: the Cycles render delivers 30 % more. If the stands do "
+        "not reach, the way out is to close the row up: ",
     "6.0 m, lo que pide el plan":
         "6.0 m, what the plan asks for",
     "5.0 m, un metro menos":
@@ -53,16 +81,6 @@ EN = {
         "R5 target: 3600 lx",
     "a {h} m harian falta {n} luminarias, una cada {s} m":
         "at {h} m it would take {n} fixtures, one every {s} m",
-    "Las cinco luminarias del estudio, 4 STORM 1200x y 1 LS 1200d Pro, haz "
-    "vertical, cable a 1.5 m y 18 m de tramo util. Modelo de fuente puntual "
-    "con perfil cos^n,\nsin rebotes de pared ni perdidas por suciedad: el "
-    "render de Cycles entrega un 30 % mas. Si el tripode no sube, la salida "
-    "es acercarlas: ":
-        "The studio's five fixtures, 4 STORM 1200x and 1 LS 1200d Pro, "
-        "vertical beam, tether at 1.5 m over an 18 m working span. Point "
-        "source model with a cos^n profile,\nno wall bounce and no "
-        "losses to dirt: the Cycles render delivers 30 % more. If the stands "
-        "do not reach, the way out is to close the row up: ",
     # ------------------------------------------------ fig_cuarto.py, arriba
     "5 luminarias a 6.0 m, haz vertical":
         "5 fixtures at 6.0 m, vertical beam",
