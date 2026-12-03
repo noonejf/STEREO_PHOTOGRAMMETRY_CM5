@@ -93,14 +93,19 @@ def cota_v(ax, y, z0, z1, texto, dx=0.34):
 
 
 def rotulo(ax, texto, destino, donde, color, ha="center", tam=12.5,
-           negrita=True):
+           negrita=True, traducir=True):
     """Un rotulo fuera del dibujo y una flecha hasta lo que nombra.
 
     Es lo que le faltaba al render: alli el texto se posaba encima de la
     escena y habia que adivinar a cual de las cinco cosas que tiene debajo
     se referia.
+
+    ``traducir=False`` es para un rotulo que lleva un numero puesto con
+    ``format``: la clave del diccionario tiene que ser la plantilla, asi
+    que el texto se traduce fuera y ya llega hecho, como en las cotas.
     """
-    ax.annotate(I.t(texto), xy=destino, xytext=donde, color=color,
+    ax.annotate(I.t(texto) if traducir else texto,
+                xy=destino, xytext=donde, color=color,
                 fontsize=tam, ha=ha, va="center",
                 fontweight="bold" if negrita else "normal",
                 arrowprops=dict(arrowstyle="-|>", color=color, lw=1.7,

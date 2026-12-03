@@ -39,7 +39,10 @@ FIGURAS = {
     # against the 4.5 m throw" y el dibujo es el unico de los dos
     # que acota las dos cosas.
     "escenario/tv2_elevacion_plano_en.png": "sim_montage_elevation.jpg",
-    "escenario/tv2_planta_en.png": "sim_montage_plan.jpg",
+    # El dibujo de tools/fig_planta_tv2.py, por lo mismo. Ademas el pie
+    # de esta es "the cameras look along the tether, not across it", y
+    # el dibujo es el unico de los dos que traza lo que entra en cuadro.
+    "escenario/tv2_planta_plano_en.png": "sim_montage_plan.jpg",
     "escenario/orbita_esfera.png": "sun_sphere_scene.jpg",
     "estudio_luminarias_reales/fig_cuarto_lux_en.png":
         "sim_lux_profile.png",

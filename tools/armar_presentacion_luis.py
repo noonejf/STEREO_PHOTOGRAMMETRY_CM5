@@ -27,8 +27,11 @@ dos archivos. Si cambia el montaje, se cambian alli primero.
 saltaba de "que es el proyecto" a "cuanto espacio necesito", y Luis se
 quedaba sin saber que se mide ni por que es dificil. Las laminas 4 a 9
 cubren eso: el equipo, el problema, el trazado, lo ya medido en la caja
-oscura, el software y el salto al cuarto grande. La 3, la elevacion del
-montaje, se dibuja con ``tools/fig_elevacion_tv2.py``.
+oscura, el software y el salto al cuarto grande. Las dos vistas del
+montaje, la elevacion de la lamina 3 y la planta de la 10, se **dibujan**
+con ``tools/fig_elevacion_tv2.py`` y ``tools/fig_planta_tv2.py``, y no
+salen de los renders de ``render_escenario.py``: aquellos no llevan ni una
+cota y sus rotulos se posan encima del dibujo sin flecha.
 
 Las imagenes salen de tres sitios. ``SIMULATION/experimentos/`` para la
 simulacion del estudio, que se regenera con ``render_escenario.py`` y con
@@ -182,7 +185,7 @@ def construir():
     prs = Presentation()
     prs.slide_width, prs.slide_height = W, H
 
-    # ---------------------------------------------------------- 1. portada
+    # --------------------------------------------------------- 1. portada
     s = nueva(prs)
     imagen(s, os.path.join(ESC, "tv2_tres_cuartos.png"),
            Inches(5.95), Inches(1.6), ancho=Inches(7.1))
@@ -199,7 +202,7 @@ def construir():
     # regenerar la presentacion lo devolvia; se quita aqui para que la
     # edicion sobreviva a la siguiente corrida.
 
-    # ------------------------------------------------- 2. que es el proyecto
+    # ---------------------------------------------- 2. que es el proyecto
     s = nueva(prs)
     titulo(s, "Que es, en una frase",
            "Dos satelites unidos por un cable, y una camara que mide ese "
@@ -223,7 +226,7 @@ def construir():
                 Inches(5.75), [item], tam=19)
     pie(s, "La sesion es una tarde en su estudio, con el cuarto a oscuras.")
 
-    # --------------------------------------------------- 3. el montaje
+    # -------------------------------------------- 3. el montaje de perfil
     # La elevacion sale de tools/fig_elevacion_tv2.py y no del render
     # ortografico tv2_elevacion.png, que es el mismo montaje pero con los
     # rotulos posados encima del dibujo, sin flechas y sin una sola cota.
@@ -237,7 +240,7 @@ def construir():
            "de 45 grados cubre el tramo que le toca. El cable va a 1.5 m "
            "del piso para poder tenderlo a mano, sin andamio.")
 
-    # ----------------------------------------------------- 3. el instrumento
+    # -------------------------------------------------- 4. el instrumento
     # Las seis laminas que siguen son el experimento explicado, y no
     # estaban: el mazo saltaba de "que es" a "cuanto espacio necesito".
     # Las ilustraciones salen de Documentation/Posts_ISSP/figures, que se
@@ -264,7 +267,7 @@ def construir():
     ], tam=14, salto=Pt(9))
     pie(s, "Soporte impreso en 3D, el mismo que se lleva al estudio.")
 
-    # ------------------------------------------------- 4. por que es dificil
+    # ---------------------------------------------- 5. por que es dificil
     s = nueva(prs)
     titulo(s, "Por que un cable es dificil de medir",
            "Dos trozos del mismo cable son identicos, asi que la vision "
@@ -276,7 +279,7 @@ def construir():
            "Derecha: lo que hacemos en vez de eso, trazar la curva entera "
            "en cada camara y emparejarla punto a punto.")
 
-    # -------------------------------------------------- 5. como se resuelve
+    # ------------------------------------------------ 6. como se resuelve
     s = nueva(prs)
     titulo(s, "El cable se traza entero, no se busca punto por punto",
            "Tres imagenes nuestras, cada una trazada por dos algoritmos "
@@ -301,7 +304,7 @@ def construir():
            "que es lo que permite puntuar. Son 60 escenas asi las que miden "
            "cada cambio del software antes de que toque una foto real.")
 
-    # ------------------------------------------------ 6. lo que ya se midio
+    # ---------------------------------------------- 7. lo que ya se midio
     s = nueva(prs)
     titulo(s, "Lo que ya se midio",
            "Una caja oscura de mesa, con una lampara haciendo de Sol")
@@ -318,7 +321,7 @@ def construir():
            "es la distancia. La caja da oscuridad pero no da 18 m, y por eso "
            "hace falta el estudio.")
 
-    # ----------------------------------------------------- 7. el software
+    # ----------------------------------------------------- 8. el software
     s = nueva(prs)
     titulo(s, "El software ya esta hecho",
            "Calibracion, deteccion del cable, trazado y medida, todo en una "
@@ -337,7 +340,7 @@ def construir():
     pie(s, "Captura de la aplicacion. Las cifras salen de los CSV de la "
            "simulacion, que estan versionados.")
 
-    # ------------------------------------------------ 8. el salto al estudio
+    # --------------------------------------------- 9. el salto al estudio
     s = nueva(prs)
     titulo(s, "Por eso hace falta un cuarto oscuro entero",
            "La misma idea de la caja, a escala real")
@@ -356,12 +359,16 @@ def construir():
     pie(s, "Ilustracion del montaje. El cable y las camaras estan dibujados "
            "mas grandes que en la realidad.")
 
-    # ------------------------------------------------------- 9. el montaje
+    # ------------------------------------------- 10. el montaje en planta
+    # La planta sale de tools/fig_planta_tv2.py, por lo mismo que la
+    # elevacion de la lamina 3. El render tv2_planta.png decia "15 m de
+    # ancho" en una esquina donde no se ve ninguna pared, porque la
+    # camara ortografica recortaba antes de llegar a ellas.
     s = nueva(prs)
     titulo(s, "El montaje", "Lo que ocuparia el estudio durante la sesion")
-    imagen(s, os.path.join(ESC, "tv2_planta.png"),
-           Inches(0.62), Inches(1.75), ancho=Inches(8.1))
-    vinetas(s, Inches(9.0), Inches(1.9), Inches(3.9), [
+    imagen(s, os.path.join(ESC, "tv2_planta_plano.png"),
+           Inches(0.50), Inches(1.80), ancho=Inches(7.8))
+    vinetas(s, Inches(8.62), Inches(1.9), Inches(4.3), [
         ("18 m de cable", " tendido a lo largo del estudio"),
         ("A 1.5 m del piso", ", asi se monta a mano y sin andamio"),
         ("5 luminarias sobre tripodes", ", una cada 4.5 m y a 4.7 m de "
@@ -371,11 +378,11 @@ def construir():
         ("3 a 4 horas", " de ocupacion, montaje y desmontaje incluidos"),
         ("Oscuridad", ": el resto del estudio sin luz durante la medicion"),
     ], tam=15, salto=Pt(8))
-    pie(s, "Vista en planta. Los circulos son la huella de cada cono de 45 "
-           "grados sobre el cable: por eso van una cada 4.5 m y no mas "
-           "separadas.")
+    pie(s, "Planta a escala. Los circulos son la huella de cada cono de 45 "
+           "grados sobre el cable. Las dos rayas rosadas son lo que entra "
+           "en la foto: a 21 m de las camaras, el ancho entero del estudio.")
 
-    # -------------------------------------------- 10. lo que ve la camara
+    # -------------------------------------------- 11. lo que ve la camara
     s = nueva(prs)
     titulo(s, "Lo que ve la camara",
            "Un hilo muy fino sobre fondo negro, y el piso iluminado detras")
@@ -394,7 +401,7 @@ def construir():
     pie(s, "Render de la simulacion con las cinco luminarias reales, camara "
            "izquierda, 4056 x 3040, reducido y aclarado con gamma 0.42.")
 
-    # ----------------------------------- 11. que altura necesitan los tripodes
+    # -------------------------------------- 12. la altura de los tripodes
     # Antes decia "por que la fila va a 6 m y no justo encima del cable" y
     # mostraba fig_cuarto_lux.png, cuya cuarta curva era un control absurdo
     # a 0.5 m del cable. Luis confirmo el 1 de diciembre que no hay parrilla
@@ -418,7 +425,7 @@ def construir():
            "del cable y porque la del centro es la LS 1200d Pro, que da el "
            "71.8 % de una STORM.")
 
-    # ----------------------------------------- 12. las luminarias apuntan
+    # ----------------------------------------- 13. las luminarias apuntan
     s = nueva(prs)
     titulo(s, "Las luminarias apuntan rectas hacia abajo",
            "Es la unica instruccion de montaje que no es obvia, y esta "
@@ -445,7 +452,7 @@ def construir():
            "potencia. El conteo de bocas se hace sobre el render completo: en "
            "estas copias reducidas solo se ven las mas brillantes.")
 
-    # ---------------------------------------------------------- 13. el piso
+    # -------------------------------------------------------- 14. el piso
     s = nueva(prs)
     titulo(s, "El piso de madera es el problema, no la pared",
            "La misma escena, lo unico que cambia es que hay tela negra o no")
@@ -464,7 +471,7 @@ def construir():
            "par con y sin tela se renderizo con el haz inclinado 40 grados, "
            "de ahi la boca de luminaria que se ve arriba en las dos.")
 
-    # -------------------------- 14. la agenda del viernes, al dia del 1 dic
+    # ------------------------------------------ 15. la agenda del viernes
     # Reescrita tras la respuesta de Luis del 1 de diciembre. Lo que decia
     # antes contradecia esa respuesta en dos puntos: daba la fecha del 11
     # por proponer cuando ya quedo, y afirmaba "hay parrilla, asi que no
@@ -501,7 +508,7 @@ def construir():
          "rectas hacia abajo."),
     ], tam=13, salto=Pt(9))
 
-    # ------------------------------------------------------- 15. el cierre
+    # ------------------------------------------------------ 16. el cierre
     s = nueva(prs)
     imagen(s, os.path.join(ESC, "orbita_anillo.png"),
            Inches(6.4), Inches(1.5), ancho=Inches(6.6))

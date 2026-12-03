@@ -27,6 +27,26 @@ _IDIOMA = "es"
 _FALTAN: set = set()
 
 EN = {
+    # ---------------------------------------------- fig_planta_tv2.py
+    # Las tres de arriba las comparte con fig_elevacion_tv2.py, que es
+    # su gemela: misma familia de rotulos y mismas cotas.
+    "5 luminarias, una\nencima de cada tramo":
+        "5 fixtures, one\nover each span",
+    "par estereo": "stereo pair",
+    "lo que entra en cuadro:\n{v} m de ancho al final del cable":
+        "what the frame takes in:\n{v} m across at the far end of the "
+        "tether",
+    "molton negro,\n20 x 3 m": "black molton,\n20 x 3 m",
+    "las dos lineas negras son las paredes del estudio;\n"
+    "el fondo, entre 26 y 30 m, esta por confirmar":
+        "the two black lines are the studio walls;\nthe far end, between "
+        "26 and 30 m, is still to be confirmed",
+    "Planta a escala, del mismo modelo con el que se renderiza el "
+    "experimento. El cable va dibujado\nmas gordo de lo que es, y se "
+    "curva 0.35 m de lado, que es la onda que tiene en el render.":
+        "Plan to scale, from the same model the experiment is rendered "
+        "with. The tether is drawn\nthicker than it is, and swings 0.35 m "
+        "sideways, which is the wave it has in the render.",
     # ------------------------------------------- fig_elevacion_tv2.py
     "tiro {v} m": "throw {v} m",
     "huella {v} m": "footprint {v} m",
