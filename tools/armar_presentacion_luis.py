@@ -496,9 +496,12 @@ def construir():
          "1200d Pro. Con las fichas verificamos lo que faltaba: ninguna de "
          "las dos parpadea a nuestros tiempos de exposicion, y la energia "
          "alcanza de sobra, son 7.6 kW."),
+        # Referenciada por titulo y no por posicion. Decia "la lamina
+        # anterior" y la anterior es la del piso: el mazo creció por el
+        # medio y la referencia se quedo apuntando a otra cosa.
         ("El montaje, desde su correo del 1.", " Van sobre tripodes, no "
-         "colgadas de la parrilla. La simulacion ya esta rehecha para eso, "
-         "y es la lamina anterior."),
+         "colgadas de la parrilla. La simulacion ya esta rehecha para eso: "
+         "la portada y la lamina Que altura necesitan los tripodes."),
         ("El pago.", " Por la plataforma Argos, con los chartfields que nos "
          "pase. El servicio de los JP va aparte."),
         ("La fecha.", " Viernes 11 de diciembre, tres o cuatro horas."),
