@@ -62,12 +62,25 @@ SALIDA = os.path.join(HERE, "experimentos", "escenario")
 #: que nadie lo lea como una medida.
 CORDON_FACTOR = 150.0
 
+#: Cuanto se corre cada luminaria a un lado del cable, en metros, para que
+#: su tripode no quede delante de las camaras. **Esta medido, no elegido.**
+#: Las camaras miran a lo largo del cable, asi que un mastil a plomo bajo
+#: la luminaria cruza el centro del cuadro justo encima de lo que se mide.
+#: Correrlo cuesta luz, porque el cable se sale del eje del haz: el peor
+#: punto del cable pasa de 4,419 lx a plomo a 3,733 lx a 1.0 m alternando
+#: lado, 3,023 lx a 1.5 m y 2,133 lx a 2.0 m, contra los 3,600 lx que pide
+#: R5. **1.0 m es el maximo que todavia cumple con las cinco luminarias
+#: del plan**, y solo alternando lado: todas al mismo lado da 3,529 lx y no
+#: llega. Con las seis que tiene el estudio el maximo sube a 1.5 m.
+DESPLAZAMIENTO = 1.0
+
 COLORES = dict(
     cordon=(1.0, 0.45, 0.08),
     camara=(0.18, 0.52, 1.0),
     lampara=(1.0, 0.95, 0.80),
     mastil=(0.45, 0.47, 0.50),
     marca=(0.95, 0.80, 0.25),
+    tripode=(0.13, 0.13, 0.15),
     madera=(0.42, 0.30, 0.19),
     molton=(0.035, 0.035, 0.042),
     haz=(1.0, 0.86, 0.55),
@@ -266,8 +279,29 @@ def cono_de_haz(nombre, apex, tilt_deg, largo, haz_deg, mat, tilt_dir="-y"):
     return obj
 
 
+def tripode_proxy(nombre, x, y, z_alto, mat, radio=0.72, cuello=0.95):
+    """Un tripode de estudio: la columna y las tres patas abiertas.
+
+    Esquematico, como los mastiles: lo real es que la luminaria **se
+    apoya en el piso** y no cuelga de nada, porque el 1 de diciembre de
+    2026 Luis confirmo que el TV2 no tiene parrilla. Que la columna sea
+    un cilindro de 5 cm y no un tubo telescopico de tres tramos no
+    cambia nada de lo que el diagrama dice.
+    """
+    piezas = [_cilindro(f"{nombre}_columna", (x, y, 0.0), (x, y, z_alto),
+                        0.05, mat)]
+    for k in range(3):
+        a = 2.0 * math.pi * k / 3.0 + math.pi / 6.0
+        piezas.append(_cilindro(
+            f"{nombre}_pata{k}", (x, y, cuello),
+            (x + radio * math.cos(a), y + radio * math.sin(a), 0.0),
+            0.035, mat))
+    return piezas
+
+
 def proyectores_proxy(x, z, y0, y1, unidades, mat_cuerpo, mat_cono,
-                      tilt_deg=40.0, over=4.5, tilt_dir="-y"):
+                      tilt_deg=40.0, over=4.5, tilt_dir="-y",
+                      desplazamiento=0.0, mat_tripode=None):
     """Las luminarias REALES del estudio, con su cono y su rotulo.
 
     ``unidades`` son ``(candela, haz_deg, etiqueta)`` de
@@ -281,6 +315,17 @@ def proyectores_proxy(x, z, y0, y1, unidades, mat_cuerpo, mat_cono,
     escena que se renderiza. A 40 grados con la fila 4.5 m sobre el cable son
     3.78 m, que es mucho: una luminaria dibujada sobre el punto que ilumina
     seria una mentira de casi cuatro metros.
+
+    ``desplazamiento`` corre cada luminaria a un lado del cable, alternando
+    lado, y con ``mat_tripode`` le pone debajo el tripode que la sostiene.
+    **No es decoracion y cuesta luz.** Una luminaria a plomo sobre el cable
+    necesita un mastil a plomo sobre el cable, y las camaras miran a lo
+    largo del cable: a 4.5 m el cuadro mide 3.5 x 2.7 m, asi que ese mastil
+    seria una barra vertical por el centro de la imagen, justo encima de lo
+    que se mide. Corriendolo de lado el cable se sale del eje del haz, que
+    es ``cos^8.75``, y el peor punto del cable baja de 4,419 lx a 3,733 lx a
+    1.0 m y a 2,133 lx a 2.0 m, contra los 3,600 lx que pide R5. Por eso el
+    valor que usa la escena esta medido y no elegido.
     """
     t = math.radians(tilt_deg)
     corrimiento = over * math.tan(t)
@@ -289,11 +334,13 @@ def proyectores_proxy(x, z, y0, y1, unidades, mat_cuerpo, mat_cono,
     ys = [y0] if n == 1 else [y0 + (y1 - y0) * i / (n - 1) for i in range(n)]
     cuerpos = []
     for i, ((cd, haz, etiqueta), ya) in enumerate(zip(unidades, ys)):
+        xl = x + desplazamiento * (1.0 if i % 2 == 0 else -1.0)
         if tilt_dir in ("-y", "+y"):
-            loc = (x, ya + (corrimiento if tilt_dir == "-y" else -corrimiento),
+            loc = (xl,
+                   ya + (corrimiento if tilt_dir == "-y" else -corrimiento),
                    z)
         else:
-            loc = (x + (corrimiento if tilt_dir == "-x" else -corrimiento),
+            loc = (xl + (corrimiento if tilt_dir == "-x" else -corrimiento),
                    ya, z)
         bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.26,
                                             depth=0.62)
@@ -305,6 +352,9 @@ def proyectores_proxy(x, z, y0, y1, unidades, mat_cuerpo, mat_cono,
             (t, 0.0, 0.0) if tilt_dir == "+y" else
             (0.0, -t, 0.0) if tilt_dir == "+x" else (0.0, t, 0.0), "XYZ")
         cuerpos.append(_pintar(obj, mat_cuerpo))
+        if mat_tripode is not None:
+            tripode_proxy(f"Tripode_{i:02d}", loc[0], loc[1], z - 0.31,
+                          mat_tripode)
         # El cono se dibuja un 15 % mas largo que el tiro para que se vea
         # que pasa de largo del cable y termina en el piso.
         cono_de_haz(f"Haz_{i:02d}", loc, tilt_deg, tiro * 1.15, haz,
@@ -514,7 +564,8 @@ def escena_estudio_real(spec="storm1200x:45:4,ls1200d_pro:45:1",
         cord_x, lamp_z, y0, y1, unidades,
         _mat_color("CuerpoProyector", (0.82, 0.82, 0.84), 0.2),
         _mat_translucido("HazDiagrama", COLORES["haz"]),
-        tilt_deg=tilt_deg, over=over)
+        tilt_deg=tilt_deg, over=over, desplazamiento=DESPLAZAMIENTO,
+        mat_tripode=_mat_color("TripodeDiagrama", COLORES["tripode"]))
 
     camaras_proxy(cord_z, S.OPTICS["baseline_mm"], y0,
                   _mat_color("CamaraDiagrama", COLORES["camara"], 0.4))

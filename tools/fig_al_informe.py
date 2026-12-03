@@ -33,7 +33,16 @@ DEST = os.path.join(ROOT, "Documentation", "LINKU_Experiment_TV2", "Images")
 
 #: origen -> nombre en el documento. Un ``.jpg`` de destino recomprime.
 FIGURAS = {
-    "escenario/tv2_tres_cuartos_en.png": "sim_montage_threequarter.jpg",
+    # SUSPENDIDA el 3 de diciembre de 2026, a proposito, y la figura del
+    # capitulo se quedo con el render anterior. Desde ese dia la escena de
+    # render_escenario.py pone las luminarias sobre tripodes y las corre
+    # 1.0 m a un lado del cable (DESPLAZAMIENTO), porque un mastil a plomo
+    # bajo cada una queda delante de las camaras. El capitulo 5 no mide ese
+    # montaje: su pie dice "over an 18 m tether" y su tabla de lux, su
+    # barrido de inclinacion y sus renders salen de build_tv2_studio.py con
+    # la fila en x = 0. Se vuelve a conectar cuando el corrimiento entre en
+    # build_tv2_studio.py y el capitulo se vuelva a medir.
+    # "escenario/tv2_tres_cuartos_en.png": "sim_montage_threequarter.jpg",
     # El dibujo de tools/fig_elevacion_tv2.py y no el render
     # ortografico: el pie de la figura 5 es "the 4.5 m spacing
     # against the 4.5 m throw" y el dibujo es el unico de los dos
