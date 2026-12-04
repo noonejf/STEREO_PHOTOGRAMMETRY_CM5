@@ -209,15 +209,14 @@ out.paste(im, (0, 110))
 d = ImageDraw.Draw(out)
 texto(d, (960, 55), "Nuestra siguiente prueba: un cuarto oscuro entero",
       GRIS, 60)
-# Las puntas de flecha van medidas sobre el render, no a ojo: el 3 de
-# diciembre de 2026 las luminarias se corrieron 1.0 m a un lado para que
-# su tripode no quede delante de las camaras, y las dos que senalaban a
-# la fila y a la tela acabaron apuntando al piso vacio. Se localizan con
-# los pixeles mas brillantes de la mitad de arriba (las cabezas) y los
-# mas oscuros (el molton).
+# Las puntas de flecha van medidas sobre el render, no a ojo: cuando las
+# luminarias se movieron de sitio, las dos que senalaban a la fila y a la
+# tela acabaron apuntando al piso vacio. Se localizan con los pixeles mas
+# brillantes de la mitad de arriba (las cabezas) y los mas oscuros (el
+# molton).
 for a, b, s, col, t in (
         ((1430, 640), (1070, 400),
-         "Luminarias sobre tripodes,\napuntando rectas hacia abajo",
+         "Luminarias sobre tripodes,\ninclinadas 20 grados de costado",
          AZUL, (1560, 720)),
         ((300, 720), (500, 890), "Camaras estereo", ROSA, (250, 680)),
         ((1030, 960), (860, 800), "Cable, 18 m", ROSA, (1120, 1010)),

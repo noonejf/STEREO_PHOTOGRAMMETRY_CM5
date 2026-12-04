@@ -328,8 +328,8 @@ EN = {
         "Illustration from our CAD, front panel removed",
     "Nuestra siguiente prueba: un cuarto oscuro entero":
         "Our next test: a whole dark room",
-    "Luminarias sobre tripodes,\napuntando rectas hacia abajo":
-        "Film lights on stands,\npointing straight down",
+    "Luminarias sobre tripodes,\ninclinadas 20 grados de costado":
+        "Film lights on stands,\ntilted 20 degrees sideways",
     "Camaras estereo": "Stereo cameras",
     # Igual en los dos idiomas, pero tiene que estar: lo que no esta en el
     # diccionario lo denuncia avisar() y se pierde entre el ruido.

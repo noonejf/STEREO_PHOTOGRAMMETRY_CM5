@@ -352,7 +352,10 @@ def construir():
         ("18 m de cable", ", que es lo que no cabe en una caja."),
         ("Las dos camaras en un extremo", ", quietas, mirando a lo largo "
          "del cable."),
-        ("Cinco luminarias encima", ", apuntando rectas hacia abajo."),
+        # No "rectas hacia abajo": la ilustracion de al lado es el render
+        # del 4 de diciembre, con las cinco a un lado y el haz inclinado
+        # 20 grados de costado, y la lamina 13 dice por que.
+        ("Cinco luminarias a un lado", ", inclinadas hacia el cable."),
         ("El piso de madera hay que taparlo", ". Es lo que mas estorba, y "
          "mas adelante esta medido."),
     ], tam=14, salto=Pt(10))
@@ -426,31 +429,50 @@ def construir():
            "71.8 % de una STORM.")
 
     # ----------------------------------------- 13. las luminarias apuntan
+    # Rehecha el 4 de diciembre de 2026. Decia "apuntan rectas hacia
+    # abajo" y mostraba el barrido de inclinacion de la variante TV2, que
+    # inclina a lo largo del cable. Esa conclusion era correcta para las
+    # dos direcciones medidas entonces, y la tercera, de costado, la
+    # contradice: a 20 grados da MAS contraste que el vertical. Las tres
+    # imagenes son ahora el mismo angulo en las tres direcciones, que es
+    # la comparacion que decide, y salen de medidas_direccion_haz.csv.
     s = nueva(prs)
-    titulo(s, "Las luminarias apuntan rectas hacia abajo",
-           "Es la unica instruccion de montaje que no es obvia, y esta "
-           "medida")
+    titulo(s, "Las luminarias apuntan de costado, no a lo largo del cable",
+           "La instruccion de montaje que no es obvia: lo que cuesta no es "
+           "inclinar, es hacia donde")
     ancho = Inches(3.9)
     for i, (archivo, rot) in enumerate([
-            ("tilt000.0_left.jpg", "Vertical, contraste 112.9"),
-            ("tilt030.0_left.jpg", "Inclinado 30, pierde 13 %"),
-            ("tilt050.0_left.jpg", "Inclinado 50, pierde 28 %")]):
+            ("TV2HAZLEJOS_tilt040.0_left.jpg",
+             "A lo largo, lejos: 72.8"),
+            ("TV2HAZCAM_tilt040.0_left.jpg",
+             "A lo largo, hacia las camaras: 76.1"),
+            ("TV2HAZLADO_tilt040.0_left.jpg",
+             "De costado: 89.9")]):
         x = Inches(0.62 + i * 4.04)
         imagen(s, os.path.join(VISTAS, archivo), x, Inches(1.95), ancho=ancho)
-        rotulo(s, x, Inches(4.95), ancho, rot,
-               color=NARANJA if i == 0 else TINTA)
-    vinetas(s, Inches(0.62), Inches(5.5), Inches(12.1), [
-        ("Cada luminaria va justo encima del tramo que ilumina.",
-         " Inclinar el haz cuesta entre el 3 y el 42 % del contraste del "
-         "cable segun el angulo, y no compra luz: la pone en una cara del "
-         "cable que la camara no mira."),
-        ("Pasado 30 grados empiezan a entrar bocas de luminaria al cuadro.",
-         " Son los puntos blancos de la tercera imagen, y donde cae uno la "
-         "medicion de ese tramo se pierde."),
-    ], tam=14, salto=Pt(6))
-    pie(s, "Barrido completo de 0 a 60 grados, misma escena y misma "
-           "potencia. El conteo de bocas se hace sobre el render completo: en "
-           "estas copias reducidas solo se ven las mas brillantes.")
+        rotulo(s, x, Inches(4.86), ancho, rot,
+               color=NARANJA if i == 2 else TINTA)
+    # Seis renglones a 13 pt entran justos entre el rotulo y el pie, que
+    # esta clavado en 6.92: con el bloque en 5.45 la tercera vineta se le
+    # montaba encima. Si se alarga una vineta, hay que acortar otra.
+    vinetas(s, Inches(0.62), Inches(5.30), Inches(12.1), [
+        ("Las tres imagenes son el mismo angulo, 40 grados, y la misma "
+         "potencia.", " Lo unico que cambia es a donde mira el haz. El "
+         "numero es el contraste del cable; con el haz recto hacia abajo "
+         "son 90.7, asi que de costado empata y las otras dos pierden "
+         "el 16 y el 20 %."),
+        ("De costado es mejor porque ilumina el canto del cable.",
+         " La camara mira a lo largo del cable, asi que de cada tramo ve "
+         "el borde y no la cara de arriba. A 20 grados de costado el "
+         "contraste sube a 94.4, por encima del haz vertical."),
+        ("Y ninguna boca de luminaria entra al cuadro.",
+         " Ni a 55 grados. Hacia las camaras si entran: son los puntos "
+         "blancos de la imagen del medio."),
+    ], tam=13, salto=Pt(5))
+    pie(s, "Barrido de las tres direcciones, misma escena y misma potencia, "
+           "con el cable de 5 a 23 m para que las tres quepan en la sala: "
+           "sirve para comparar direcciones entre si. Las cinco luminarias "
+           "van del mismo lado, a 1.64 m del cable, apuntandolo.")
 
     # -------------------------------------------------------- 14. el piso
     s = nueva(prs)

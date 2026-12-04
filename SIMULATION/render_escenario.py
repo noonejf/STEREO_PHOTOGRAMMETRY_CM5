@@ -62,17 +62,31 @@ SALIDA = os.path.join(HERE, "experimentos", "escenario")
 #: que nadie lo lea como una medida.
 CORDON_FACTOR = 150.0
 
-#: Cuanto se corre cada luminaria a un lado del cable, en metros, para que
-#: su tripode no quede delante de las camaras. **Esta medido, no elegido.**
-#: Las camaras miran a lo largo del cable, asi que un mastil a plomo bajo
-#: la luminaria cruza el centro del cuadro justo encima de lo que se mide.
-#: Correrlo cuesta luz, porque el cable se sale del eje del haz: el peor
-#: punto del cable pasa de 4,419 lx a plomo a 3,733 lx a 1.0 m alternando
-#: lado, 3,023 lx a 1.5 m y 2,133 lx a 2.0 m, contra los 3,600 lx que pide
-#: R5. **1.0 m es el maximo que todavia cumple con las cinco luminarias
-#: del plan**, y solo alternando lado: todas al mismo lado da 3,529 lx y no
-#: llega. Con las seis que tiene el estudio el maximo sube a 1.5 m.
-DESPLAZAMIENTO = 1.0
+#: A donde apunta el haz en la escena del TV2, y **esta medido**. Las cinco
+#: luminarias van del mismo lado del cable, a ``over * tan(t)`` = 1.64 m del
+#: eje, apuntando al cable: es la variante ``TV2HAZLADO`` de
+#: ``render_studio_iterations.py``, renderizada con las dos camaras.
+#:
+#: Resuelve tres cosas a la vez. **Contraste:** de costado a 20 grados el
+#: cable entero da 94.41 contra los 90.73 del haz vertical, o sea gana,
+#: mientras que inclinar la misma cantidad hacia las camaras da 87.06 y
+#: lejos de ellas 86.47. La razon es la misma que hizo elegir el vertical:
+#: la camara mira a lo largo del cable y de cada tramo ve el **limbo**,
+#: cuyas normales apuntan en x y en z, y un haz de costado ilumina las x.
+#: **Montaje:** de costado no entra ni una boca de luminaria al cuadro a
+#: ningun angulo medido, ni a 55 grados, contra 2 a 40 grados y 4 a 50
+#: inclinando hacia las camaras, y ademas el tripode queda fuera del
+#: pasillo que la camara mira. **Luz:** apuntar al cable no es correr la
+#: luminaria dejando el haz vertical, el eje vuelve a caer sobre el cordon
+#: y el peor punto se queda en 4,351 lx contra 4,419 a plomo, con 3,600 de
+#: objetivo. Correrla sin apuntar daria 2,633 lx y no cumpliria.
+#:
+#: Las cifras de contraste salen de ``medidas_direccion_haz.csv``, que
+#: corrio con el cable de y = 5 a 23 y no de 2 a 20: valen para comparar
+#: direcciones entre si, que es para lo que se usan aqui, y no son las de
+#: la tabla publicada del capitulo 5.
+HAZ_INCLINACION = 20.0
+HAZ_DIRECCION = "+x"
 
 COLORES = dict(
     cordon=(1.0, 0.45, 0.08),
@@ -301,7 +315,7 @@ def tripode_proxy(nombre, x, y, z_alto, mat, radio=0.72, cuello=0.95):
 
 def proyectores_proxy(x, z, y0, y1, unidades, mat_cuerpo, mat_cono,
                       tilt_deg=40.0, over=4.5, tilt_dir="-y",
-                      desplazamiento=0.0, mat_tripode=None):
+                      mat_tripode=None):
     """Las luminarias REALES del estudio, con su cono y su rotulo.
 
     ``unidades`` son ``(candela, haz_deg, etiqueta)`` de
@@ -316,17 +330,16 @@ def proyectores_proxy(x, z, y0, y1, unidades, mat_cuerpo, mat_cono,
     3.78 m, que es mucho: una luminaria dibujada sobre el punto que ilumina
     seria una mentira de casi cuatro metros.
 
-    ``desplazamiento`` corre cada luminaria a un lado del cable, alternando
-    lado, y con ``mat_tripode`` le pone debajo el tripode que la sostiene.
-    **No es decoracion y cuesta luz.** Una luminaria a plomo sobre el cable
-    necesita un mastil a plomo sobre el cable, y las camaras miran a lo
-    largo del cable: a 4.5 m el cuadro mide 3.5 x 2.7 m, asi que ese mastil
-    seria una barra vertical por el centro de la imagen, justo encima de lo
-    que se mide. Corriendolo de lado el cable se sale del eje del haz, que
-    es ``cos^8.75``, y el peor punto del cable baja de 4,419 lx a 3,733 lx a
-    1.0 m y a 2,133 lx a 2.0 m, contra los 3,600 lx que pide R5. Por eso el
-    valor que usa la escena esta medido y no elegido.
-    """
+    Con ``mat_tripode`` cada luminaria lleva debajo el tripode que la
+    sostiene, que es como van en el TV2: Luis confirmo el 1 de diciembre
+    de 2026 que el estudio no tiene parrilla. El tripode no se puede poner
+    a plomo bajo la luminaria si la luminaria esta sobre el cable, porque
+    las camaras miran a lo largo del cable y a 4.5 m el cuadro mide 3.5 x
+    2.7 m: ese mastil seria una barra vertical por el centro de la imagen,
+    encima de lo que se mide. Lo que lo saca de ahi es el corrimiento del
+    haz de costado, ``HAZ_DIRECCION``, que ya mueve la luminaria
+    ``over * tan(t)`` a un lado y la hace apuntar al cable.
+"""
     t = math.radians(tilt_deg)
     corrimiento = over * math.tan(t)
     tiro = over / math.cos(t)
@@ -334,13 +347,11 @@ def proyectores_proxy(x, z, y0, y1, unidades, mat_cuerpo, mat_cono,
     ys = [y0] if n == 1 else [y0 + (y1 - y0) * i / (n - 1) for i in range(n)]
     cuerpos = []
     for i, ((cd, haz, etiqueta), ya) in enumerate(zip(unidades, ys)):
-        xl = x + desplazamiento * (1.0 if i % 2 == 0 else -1.0)
         if tilt_dir in ("-y", "+y"):
-            loc = (xl,
-                   ya + (corrimiento if tilt_dir == "-y" else -corrimiento),
+            loc = (x, ya + (corrimiento if tilt_dir == "-y" else -corrimiento),
                    z)
         else:
-            loc = (xl + (corrimiento if tilt_dir == "-x" else -corrimiento),
+            loc = (x + (corrimiento if tilt_dir == "-x" else -corrimiento),
                    ya, z)
         bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.26,
                                             depth=0.62)
@@ -490,7 +501,8 @@ def escena_estudio():
 
 def escena_estudio_real(spec="storm1200x:45:4,ls1200d_pro:45:1",
                         cord_z=1.5, lamp_z=6.0, y0=2.0, y1=20.0,
-                        tilt_deg=0.0, molton=True):
+                        tilt_deg=HAZ_INCLINACION, tilt_dir=HAZ_DIRECCION,
+                        molton=True):
     """El TV2 como se va a montar el viernes 11, con las luminarias que hay.
 
     Sustituye a ``escena_estudio``, que dibuja los doce paneles de 1 x 1 m
@@ -506,14 +518,15 @@ def escena_estudio_real(spec="storm1200x:45:4,ls1200d_pro:45:1",
       mide tiene 1 mm, asi que cualquier fondo claro lo tapa, y al bajar el
       cable el piso entra en cuadro a 5.1 m en vez de a 17. El rectangulo
       oscuro del dibujo es la tela, 20 x 3 m.
-    * **el haz va vertical**, y eso esta medido, no supuesto. Inclinarlo 40
-      grados cuesta el 20 % del contraste del cordon en la vista que mira a
-      lo largo del cable, porque de un cilindro visto casi de punta la camara
-      ve el limbo y un haz inclinado reparte su luz hacia una cara que no
-      esta ahi. Con el haz vertical cada luminaria va justo encima del tramo
-      que ilumina; con ``tilt_deg`` distinto de cero se corre
-      ``over * tan(tilt)`` rio arriba, 3.78 m a 40 grados, que es lo que
-      dibujaba la primera version de esta escena.
+    * **el haz va de costado, 20 grados, las cinco del mismo lado**, y eso
+      esta medido, no supuesto: ver ``HAZ_INCLINACION``. Lo que cuesta
+      contraste no es inclinar, es inclinar **a lo largo del cable**, que
+      reparte la luz hacia una cara del cilindro que la camara no ve.
+      Inclinar de costado ilumina el limbo, que es justo lo que la camara
+      resuelve, y a 20 grados da mas contraste que el haz vertical. Hasta
+      el 3 de diciembre de 2026 esta escena dibujaba el haz vertical, que
+      es la conclusion anterior y era correcta para las dos direcciones
+      que se habian medido entonces.
     """
     S._clear()
     ambiente()
@@ -564,7 +577,7 @@ def escena_estudio_real(spec="storm1200x:45:4,ls1200d_pro:45:1",
         cord_x, lamp_z, y0, y1, unidades,
         _mat_color("CuerpoProyector", (0.82, 0.82, 0.84), 0.2),
         _mat_translucido("HazDiagrama", COLORES["haz"]),
-        tilt_deg=tilt_deg, over=over, desplazamiento=DESPLAZAMIENTO,
+        tilt_deg=tilt_deg, over=over, tilt_dir=tilt_dir,
         mat_tripode=_mat_color("TripodeDiagrama", COLORES["tripode"]))
 
     camaras_proxy(cord_z, S.OPTICS["baseline_mm"], y0,
