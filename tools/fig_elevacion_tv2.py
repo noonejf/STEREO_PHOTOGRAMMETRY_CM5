@@ -195,7 +195,10 @@ def main(argv=None):
            I.t("{v} m de cable").format(v=f"{y1 - y0:.0f}"))
 
     # --- los rotulos, fuera del dibujo y con flecha ---------------------
-    rotulo(ax, "5 luminarias reales a 6.0 m,\napuntando rectas hacia abajo",
+    # La inclinacion de 20 grados es de costado, perpendicular al plano de
+    # esta elevacion, asi que el dibujo no cambia: el cono se ve igual. Lo
+    # unico que tenia que cambiar es lo que dice el rotulo.
+    rotulo(ax, "5 luminarias reales a 6.0 m,\nde costado al cable",
            (ys[0], lamp_z + 0.60), (4.4, 9.05), AZUL)
     rotulo(ax, "la del centro es la LS 1200d Pro,\nun 28 % menos intensa "
                "que las STORM",

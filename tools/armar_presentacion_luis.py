@@ -527,10 +527,12 @@ def construir():
         ("El pago.", " Por la plataforma Argos, con los chartfields que nos "
          "pase. El servicio de los JP va aparte."),
         ("La fecha.", " Viernes 11 de diciembre, tres o cuatro horas."),
+        # El pedido al tecnico tiene que decir lo mismo que la lamina
+        # Las luminarias apuntan de costado, que es la que lo argumenta.
         ("Lo unico que pedimos al tecnico ese dia.", " Las cuatro STORM en "
          "modo High-Speed y a 5600 K, para igualar a la LS, que es de "
-         "temperatura fija. Sin difusores ni softbox, y las cinco apuntando "
-         "rectas hacia abajo."),
+         "temperatura fija. Sin difusores ni softbox, las cinco del mismo "
+         "lado del cable y apuntandolo de costado, unos 20 grados."),
     ], tam=13, salto=Pt(9))
 
     # ------------------------------------------------------ 16. el cierre

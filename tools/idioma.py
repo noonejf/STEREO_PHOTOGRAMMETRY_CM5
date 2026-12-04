@@ -52,8 +52,8 @@ EN = {
     "huella {v} m": "footprint {v} m",
     "una cada {v} m": "one every {v} m",
     "{v} m de cable": "{v} m of tether",
-    "5 luminarias reales a 6.0 m,\napuntando rectas hacia abajo":
-        "5 real fixtures at 6.0 m,\npointing straight down",
+    "5 luminarias reales a 6.0 m,\nde costado al cable":
+        "5 real fixtures at 6.0 m,\naimed sideways at the tether",
     "la del centro es la LS 1200d Pro,\nun 28 % menos intensa "
     "que las STORM":
         "the middle one is the LS 1200d Pro,\n28 % less intense "
