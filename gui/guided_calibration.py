@@ -24,6 +24,7 @@ Tres cosas gobiernan el diseno:
 
 from __future__ import annotations
 
+import time
 from typing import Optional, Tuple
 
 import cv2
@@ -56,6 +57,10 @@ ACCENT_BLUE = "#3B82F6"
 #: 1920x1440; detectar ahi cuesta demasiado para un bucle interactivo, y el
 #: angulo de inclinacion, que es lo que decide, no necesita esa resolucion.
 DETECT_WIDTH = 960
+
+#: Periodo de analisis para el que se fijo el umbral de movimiento, en
+#: segundos. Es el intervalo del temporizador de la pagina de calibracion.
+NOMINAL_ANALYSIS_S = 0.12
 
 
 def build_guided_board(camera_config):
@@ -142,6 +147,7 @@ class GuidedAnalysisWorker(QThread):
         self._pending: Optional[Tuple[np.ndarray, np.ndarray]] = None
         self._running = True
         self._paused = False
+        self._last_t: Optional[float] = None
 
         self.board, self.detector, self.adict = build_guided_board(camera_config)
         self.session: Optional[GuidedCalibrationSession] = None
@@ -248,6 +254,20 @@ class GuidedAnalysisWorker(QThread):
                 compute_max_ere=True,
             )
 
+        # El umbral de movimiento es una velocidad, no un salto entre
+        # fotogramas. Se escribio para un analisis cada 120 ms; la Raspberry
+        # tarda tres o cuatro veces eso por par, y entonces los mismos 3.5 px
+        # entre fotogramas consecutivos exigian una mano tres o cuatro veces
+        # mas quieta que la que se queria exigir. Se escala con el tiempo
+        # real transcurrido, con tope en 4x para que un hueco largo no deje
+        # pasar un tablero que de verdad se mueve.
+        now = time.monotonic()
+        dt = NOMINAL_ANALYSIS_S if self._last_t is None else now - self._last_t
+        self._last_t = now
+        scale = float(np.clip(dt / NOMINAL_ANALYSIS_S, 1.0, 4.0))
+        motion_limit = self.max_motion_px * scale
+        self.session.thresholds.max_motion_px = motion_limit
+
         corners_l, ids_l = detect_charuco(gray_l, self.board, self.detector, self.adict)
 
         # Condicion binocular: la vista solo sirve para los extrinsecos si
@@ -297,7 +317,8 @@ class GuidedAnalysisWorker(QThread):
             "message": res.message,
             "tilt_deg": None if res.pose is None else res.pose.tilt_deg,
             "motion_px": motion,
-            "max_motion_px": self.max_motion_px,
+            "max_motion_px": motion_limit,
+            "min_match": self.session.min_match,
             "corners": pts,
             "status_obj": st,
         }

@@ -24,7 +24,8 @@ from PyQt5.QtCore import QEvent, QThread, pyqtSignal, QTimer, Qt
 from PyQt5.QtGui import QFont
 
 from camera.camera_calibration import CameraCalibrator
-from camera.guided_session import DEFAULT_MIN_PER_BIN, DEFAULT_TILT_BINS
+from camera.guided_session import (
+    DEFAULT_MIN_MATCH, DEFAULT_MIN_PER_BIN, DEFAULT_TILT_BINS)
 from gui.camera_preview import CameraPreviewWidget
 from gui.guided_calibration import (
     DETECT_WIDTH, GuidedAnalysisWorker, GuidedStatusPanel,
@@ -948,7 +949,7 @@ class CalibrationPage(QWidget):
         # la imagen reducida de deteccion, asi que hay que llevarlo a la
         # escala del preview; si no, la guia quedaria desplazada respecto de
         # lo que el operador ve.
-        self._match_hint = ("" if res.get("match", 0.0) >= 0.80
+        self._match_hint = ("" if res.get("match", 0.0) >= res.get("min_match", DEFAULT_MIN_MATCH)
                             else res.get("match_hint", ""))
         self._apply_target_overlays(res)
 
@@ -1005,7 +1006,10 @@ class CalibrationPage(QWidget):
             return
 
         scale = frame.shape[1] / float(DETECT_WIDTH)
-        matched = res.get("match", 0.0) >= 0.80
+        # El mismo umbral con el que la sesion dispara: antes el contorno se
+        # ponia verde en 0.80 y la sesion aceptaba en 0.75, asi que el color
+        # no decia cuando iba a tomar la foto.
+        matched = res.get("match", 0.0) >= res.get("min_match", DEFAULT_MIN_MATCH)
         label = "hold it there" if matched else res.get("match_hint", "")
 
         self.left_preview.set_overlay(tl * scale, matched, label)

@@ -30,6 +30,7 @@ Rojtberg and Kuijper (ISMAR 2018).
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -67,6 +68,18 @@ DEFAULT_TILT_BINS: Tuple[Tuple[float, float, str], ...] = (
 
 #: Minimum accepted views per bin before the session can complete.
 DEFAULT_MIN_PER_BIN = 3
+
+#: How close to the drawn outline the board has to be, 0..1.
+#:
+#: It was 0.75, and with the interface turning the outline green only at
+#: 0.80, a hand-held board had to sit within about 5 percent of the frame
+#: width of the target centre AND within 10 percent of its size AND be still,
+#: all in the same analysed frame. On the Raspberry that produced 2 views in
+#: 10 minutes. This gate exists so the outline and the capture are the same
+#: thing, not for accuracy: what makes the set good is the tilt bins, the
+#: novelty test and the covariance, none of which depend on it. So it can be
+#: loose. The interface reads this constant, so green means "this fires".
+DEFAULT_MIN_MATCH = 0.60
 
 
 @dataclass
@@ -130,8 +143,9 @@ class GuidedCalibrationSession:
                  refit_every: int = 1,
                  min_views_to_fit: int = 6,
                  compute_max_ere: bool = False,
-                 min_match: float = 0.75,
-                 relax_after: int = 120):
+                 min_match: float = DEFAULT_MIN_MATCH,
+                 relax_after: int = 120,
+                 relax_after_s: float = 15.0):
         self.board = board
         self.image_size = image_size
         self.target_views = int(target_views)
@@ -157,6 +171,14 @@ class GuidedCalibrationSession:
         #: view that was not the one asked for, so after about fifteen seconds
         #: of trying the session takes what it can get and says so.
         self.relax_after = int(relax_after)
+        #: The same allowance in seconds, whichever comes first. The frame
+        #: count assumed about eight analysed frames a second; the Raspberry
+        #: manages about two, which turned fifteen seconds into a minute.
+        #: Gaps are capped at one second each, so walking away with the board
+        #: and coming back does not use the allowance up.
+        self.relax_after_s = float(relax_after_s)
+        self._unmatched_time = 0.0
+        self._last_unmatched_t: Optional[float] = None
         self._unmatched_streak = 0
         self._relaxed = False
 
@@ -308,7 +330,12 @@ class GuidedCalibrationSession:
                 and not self._relaxed):
             if match_score < self.min_match:
                 self._unmatched_streak += 1
-                if self._unmatched_streak >= self.relax_after:
+                now = time.monotonic()
+                if self._last_unmatched_t is not None:
+                    self._unmatched_time += min(now - self._last_unmatched_t, 1.0)
+                self._last_unmatched_t = now
+                if (self._unmatched_streak >= self.relax_after
+                        or self._unmatched_time >= self.relax_after_s):
                     self._relaxed = True
                     logger.info("target unreachable after %d frames, "
                                 "accepting useful poses instead",
@@ -346,6 +373,8 @@ class GuidedCalibrationSession:
         # pose says nothing about the next.
         was_relaxed = self._relaxed
         self._unmatched_streak = 0
+        self._unmatched_time = 0.0
+        self._last_unmatched_t = None
         self._relaxed = False
 
         if len(self._corners) % self.refit_every == 0:
