@@ -1,0 +1,38 @@
+{
+    "capture_name": "calibration_20261210_191739/calib_pair_006",
+    "timestamp": "2026-12-10T19:19:24.205676",
+    "left_camera": {
+        "id": 0,
+        "file": "data/calibration/calibration_20261210_191739/calib_pair_006/left.jpg",
+        "resolution": [
+            3040,
+            4056,
+            3
+        ],
+        "size_bytes": 1304896,
+        "capture_time": 4.024760484695435
+    },
+    "right_camera": {
+        "id": 1,
+        "file": "data/calibration/calibration_20261210_191739/calib_pair_006/right.jpg",
+        "resolution": [
+            3040,
+            4056,
+            3
+        ],
+        "size_bytes": 1380725,
+        "capture_time": 4.017788887023926
+    },
+    "synchronization": {
+        "time_difference_ms": 10.46442985534668,
+        "quality": "EXCELENTE",
+        "acceptable": true
+    },
+    "camera_config": {
+        "baseline_mm": 100.0,
+        "capture_resolution_used": [
+            4056,
+            3040
+        ]
+    }
+}
