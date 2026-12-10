@@ -1,3 +1,13 @@
+"""Dibuja charuco_board_5x7.png.
+
+PARA IMPRIMIR NO USES ESTE: usa ``tools/tablero_charuco_pdf.py``. Lo que
+sale de aqui son 2480 x 3508 px pensados para 300 DPI, que dan un cuadro de
+38.608 mm y un tablero de 193 x 270 mm. En A4 eso deja 8.5 mm de margen,
+menos de lo que alcanza casi ninguna impresora, asi que el driver encoge la
+hoja y el cuadro impreso ya no mide lo que dice el archivo. Aqui paso: el
+calibrador leyo 37.0 sobre 38.608 nominales, el 95.8 %. El PNG sigue
+sirviendo para mirarlo en pantalla y para la documentacion.
+"""
 import cv2
 import numpy as np
 from cv2 import aruco
@@ -31,11 +41,10 @@ def create_charuco_board():
     print(f"✅ Imagen del tablero guardada como: {output_filename}")
     
     # Intentar convertir a PDF (Opcional, requiere librerías extra, mejor nos quedamos con PNG para imprimir)
-    print("\nℹ️  Instrucciones de impresión:")
-    print("1. Abre la imagen generada.")
-    print("2. Imprime en tamaño A4 sin escalar (Escala 100%).")
-    print("3. Mide con un calibrador el tamaño real de un cuadrado impreso (ej. 30mm).")
-    print("4. ESE valor medido es el que debes poner en la configuración de la cámara.")
+    print("\n⚠️  Para IMPRIMIR usa tools/tablero_charuco_pdf.py, no este PNG.")
+    print("   Este PNG mide 193 x 270 mm a 300 DPI y no entra en A4 sin que")
+    print("   la impresora lo encoja. El PDF va a tamaño físico exacto y")
+    print("   dice en la hoja cuánto tiene que medir el tablero impreso.")
 
 if __name__ == "__main__":
     try:

@@ -24,7 +24,8 @@ diameter and curvature. A sparse point cloud of the cable is a by-product.
 ```bash
 python3 main.py          # the application
 python3 quick_start.py   # first-time setup guide
-python3 generate_charuco.py   # regenerate charuco_board_5x7.png for printing
+python3 tools/tablero_charuco_pdf.py   # the ChArUco board to print, A4, exact size
+python3 generate_charuco.py   # the same board as a PNG, for screen and docs only
 ```
 
 `main.py` does not require cameras. If `libcamera` or the sensors are missing it
@@ -519,7 +520,19 @@ waits, shoots again, and so on. All images are processed **at the end**. There
 is no live feedback and no way to reject a bad frame as it happens.
 
 Board: **ChArUco 5x7, 37 mm squares, 29.6 mm markers, DICT_6X6_250**
-(`config/camera_config.py:56`). Print `charuco_board_5x7.png`.
+(`config/camera_config.py:56`).
+
+**Print `charuco_5x7_37mm_A4.pdf`, from `tools/tablero_charuco_pdf.py`, not
+the PNG.** `generate_charuco.py` draws 2480x3508 px for 300 dpi, which is a
+38.608 mm square and a 193x270 mm board: in A4 that leaves 8.5 mm of margin,
+less than a printer can reach, so the driver shrinks the page and the square
+comes out smaller than the file says. That already happened here, which is
+where the measured 37.0 comes from, 95.8% of 38.608. The PDF places the
+board at its true physical size with 12.5 and 19 mm margins, reads the
+parameters from `config/camera_config.py` instead of repeating them, and
+prints on the sheet what the board has to measure once printed. The ruler is
+the board itself rather than a separate bar, because 259 mm shows a 1% scale
+error as 2.6 mm where 100 mm would show 1.0 mm.
 
 Calibration captures at **full resolution (4056x3040) with an explicit
 `--mode`** (`config/camera_config.py`, `get_libcamera_cmd`). This matters:
