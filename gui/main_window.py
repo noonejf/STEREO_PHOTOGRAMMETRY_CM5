@@ -763,6 +763,9 @@ class PhotogrammetryDashboard(QMainWindow):
                 self.calib_page.stereo_camera    = self.stereo_camera
                 self.calib_page.cameras_available = self.cameras_available
                 self.calib_page.btn_start.setEnabled(self.cameras_available)
+                # El flujo guiado nacio despues y se quedaba apagado: la
+                # pagina se construye antes que las camaras.
+                self.calib_page.btn_guided.setEnabled(self.cameras_available)
 
         self.stack.setCurrentIndex(page_index)
         for i, btn in enumerate(self._sidebar_buttons):
