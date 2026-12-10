@@ -228,6 +228,136 @@ def next_target_pose(board,
                       reason=reason, targets_distortion=targets_distortion)
 
 
+#: The poses asked for in the timed flow, in order.
+#:
+#: ``next_target_pose`` filled one tilt bin before moving to the next, always
+#: with the same in-plane spin, the same size and a positive tilt, so the
+#: first three targets were 5, 2.5 and 7.5 degrees and looked like one pose
+#: asked for three times. The operator said exactly that. Here consecutive
+#: entries differ in everything at once: tilt range, which way the board
+#: leans, which way it is spun, where in the frame it sits and how large.
+#:
+#: Each row: signed tilt in degrees, tilt axis, in-plane spin, horizontal and
+#: vertical position (-1 edge, 0 centre, +1 opposite edge), fraction of the
+#: frame the board fills. Every four rows visit the four tilt bins once, so
+#: twelve photographs give three per bin. The spin stays at plus or minus
+#: 22.5 degrees because a board parallel to an image axis leaves the
+#: principal point along that axis unobservable.
+POSE_SCHEDULE: Tuple[Tuple[float, str, float, float, float, float], ...] = (
+    (5.0,   "x", +22.5,  0.0,  0.0, 0.60),
+    (52.0,  "y", -22.5,  0.0,  0.0, 0.55),
+    (-20.0, "x", +22.5, -1.0, +1.0, 0.45),
+    (-38.0, "y", -22.5, +1.0, -1.0, 0.50),
+    (5.0,   "y", -22.5, +1.0, +1.0, 0.42),
+    (52.0,  "x", +22.5,  0.0,  0.0, 0.55),
+    (20.0,  "y", -22.5, +1.0, -1.0, 0.45),
+    (-38.0, "x", +22.5, -1.0, +1.0, 0.50),
+    (-5.0,  "x", +22.5, -1.0, -1.0, 0.42),
+    (-52.0, "y", +22.5,  0.0,  0.0, 0.55),
+    (20.0,  "x", -22.5, +1.0, +1.0, 0.45),
+    (38.0,  "y", +22.5, -1.0, -1.0, 0.50),
+    (-5.0,  "y", -22.5, -1.0, +1.0, 0.42),
+    (-52.0, "x", -22.5,  0.0,  0.0, 0.55),
+    (-20.0, "y", +22.5, -1.0, -1.0, 0.45),
+    (38.0,  "x", -22.5, +1.0, +1.0, 0.50),
+)
+
+
+def pick_schedule_index(n_done: int,
+                        bin_counts: Sequence[Tuple[float, float, int]] = (),
+                        min_per_bin: int = 0) -> int:
+    """Which row of :data:`POSE_SCHEDULE` to ask for next.
+
+    ``n_done`` is how many photographs have been kept. The schedule is walked
+    from there, skipping rows whose tilt range already has ``min_per_bin``
+    views while another range is still short. ``bin_counts`` is a sequence of
+    (lo, hi, count). A rejected photograph does not advance ``n_done``, so
+    the same pose is asked for again.
+    """
+    n = len(POSE_SCHEDULE)
+    short = [(lo, hi) for lo, hi, c in bin_counts if c < min_per_bin]
+    if short:
+        for k in range(n):
+            i = (n_done + k) % n
+            t = abs(POSE_SCHEDULE[i][0])
+            if any(lo <= t < hi for lo, hi in short):
+                return i
+    return n_done % n
+
+
+def scheduled_target_pose(board, K: np.ndarray, image_size: Tuple[int, int],
+                          index: int, baseline_m: float = 0.1) -> TargetPose:
+    """Build row ``index`` of the schedule as a pose in the left camera.
+
+    The position is chosen inside the region where the board is whole in
+    BOTH cameras: the right camera sees everything shifted left by the
+    disparity, which at arm's length is a fifth of the frame, so a target
+    near the left edge of the left image is off the right image entirely.
+    """
+    tilt, axis, spin, pos_u, pos_v, fill = POSE_SCHEDULE[index % len(POSE_SCHEDULE)]
+    w, h = image_size
+    fx, fy = float(K[0, 0]), float(K[1, 1])
+    cx, cy = float(K[0, 2]), float(K[1, 2])
+    dist = np.zeros(5)
+
+    rvec = _rvec_from_tilt(tilt, axis, spin)
+    R, _ = cv2.Rodrigues(rvec)
+    obj = board_outline_3d(board)
+    centre_local = obj.mean(axis=0)
+    pad = 0.04 * w
+    shift = np.array([float(baseline_m), 0.0, 0.0])
+
+    # The size asked for is a wish. If the board does not fit whole in both
+    # cameras at that size, which happens when the disparity eats the room,
+    # or the perspective of an off-centre board pushes a corner out, ask for
+    # it smaller, which is to say further away, until it does.
+    for _ in range(10):
+        Z = _fit_distance(board, K, dist, rvec, image_size, fill=fill)
+        centred = np.array([0.0, 0.0, Z]) - R @ centre_local
+        pts = project_board_outline(board, rvec, centred, K, dist)
+        half_u = float(np.abs(pts[:, 0] - cx).max())
+        half_v = float(np.abs(pts[:, 1] - cy).max())
+
+        disparity = fx * float(baseline_m) / Z
+        u_lo, u_hi = half_u + pad + disparity, w - half_u - pad
+        v_lo, v_hi = half_v + pad, h - half_v - pad
+        fits = u_lo <= u_hi and v_lo <= v_hi
+        if u_lo > u_hi:
+            u_lo = u_hi = 0.5 * (u_lo + u_hi)
+        if v_lo > v_hi:
+            v_lo = v_hi = 0.5 * (v_lo + v_hi)
+        u = 0.5 * (u_lo + u_hi) + pos_u * 0.5 * (u_hi - u_lo)
+        v = 0.5 * (v_lo + v_hi) + pos_v * 0.5 * (v_hi - v_lo)
+        tvec = (np.array([(u - cx) * Z / fx, (v - cy) * Z / fy, Z])
+                - R @ centre_local)
+
+        both = np.vstack([project_board_outline(board, rvec, tvec, K, dist),
+                          project_board_outline(board, rvec, tvec - shift, K, dist)])
+        margin = min(both[:, 0].min(), both[:, 1].min(),
+                     w - both[:, 0].max(), h - both[:, 1].max())
+        if fits and margin >= 0.5 * pad:
+            break
+        fill *= 0.9
+
+    # A positive rotation about the camera's x axis sends +y, the bottom of
+    # the picture, further away; about its y axis it brings +x, the right of
+    # the picture, closer. Checked against the drawn outline: the edge named
+    # as nearer is the one that comes out longer.
+    lean = {("x", True): "top edge towards the cameras",
+            ("x", False): "top edge away from the cameras",
+            ("y", True): "right edge on screen towards the cameras",
+            ("y", False): "left edge on screen towards the cameras"}[(axis, tilt > 0)]
+    where = ("centre" if pos_u == 0 and pos_v == 0 else
+             f"{'bottom' if pos_v > 0 else 'top'} "
+             f"{'right' if pos_u > 0 else 'left'}")
+    if abs(tilt) < 10.0:
+        reason = f"flat to the cameras, {where} of the frame"
+    else:
+        reason = f"tilt about {abs(tilt):.0f} deg, {lean}, {where} of the frame"
+    return TargetPose(rvec=rvec, tvec=tvec, tilt_deg=abs(float(tilt)),
+                      reason=reason, targets_distortion=abs(tilt) < 10.0)
+
+
 def project_board_outline(board, rvec, tvec, K, dist) -> np.ndarray:
     """Project the outline to pixels. Returns a 4x2 array."""
     obj = board_outline_3d(board)

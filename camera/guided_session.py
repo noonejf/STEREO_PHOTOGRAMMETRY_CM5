@@ -145,7 +145,8 @@ class GuidedCalibrationSession:
                  compute_max_ere: bool = False,
                  min_match: float = DEFAULT_MIN_MATCH,
                  relax_after: int = 120,
-                 relax_after_s: float = 15.0):
+                 relax_after_s: float = 15.0,
+                 reject_duplicates: bool = True):
         self.board = board
         self.image_size = image_size
         self.target_views = int(target_views)
@@ -170,6 +171,12 @@ class GuidedCalibrationSession:
         #: forever on one unreachable pose would be worse than taking a useful
         #: view that was not the one asked for, so after about fifteen seconds
         #: of trying the session takes what it can get and says so.
+        #: Whether a pose close to one already held is refused once its tilt
+        #: bin is full. The timed flow turns this off: there the photograph
+        #: has already been taken on a clock, and a readable photograph is
+        #: kept. A near-duplicate costs nothing but the slot.
+        self.reject_duplicates = bool(reject_duplicates)
+
         self.relax_after = int(relax_after)
         #: The same allowance in seconds, whichever comes first. The frame
         #: count assumed about eight analysed frames a second; the Raspberry
@@ -359,7 +366,7 @@ class GuidedCalibrationSession:
                                 len(self._corners))
 
         counts = self._bin_counts()
-        if counts[bin_label] >= self.min_per_bin:
+        if self.reject_duplicates and counts[bin_label] >= self.min_per_bin:
             novel, why = pose_novelty(pose, self._poses)
             if not novel:
                 self._count("duplicate pose")

@@ -642,7 +642,7 @@ complement, and takes the scale from OpenCV.
 | File | What it holds |
 |------|---------------|
 | `camera/calibration_guidance.py` | Per-frame gates, degeneracy and novelty tests, parameter uncertainty, convergence, and Max ERE from the full covariance |
-| `camera/guided_session.py` | The capture loop. A rejected frame does **not** consume a slot, so asking for 25 views yields 25 that passed every gate |
+| `camera/guided_session.py` | Judges each photo and keeps the tally. A rejected photo does **not** consume a slot, so asking for 15 yields 15 in which the board reads in both cameras |
 | `camera/pose_guidance.py` | Generates the pose to ask for next and projects it into both cameras |
 | `gui/guided_calibration.py` | The worker thread and the status panel |
 | `tools/analyze_calibration_sessions.py` | Retrospective diagnosis over the archive |
@@ -651,16 +651,30 @@ complement, and takes the scale from OpenCV.
 The three `camera/` modules import neither a camera nor PyQt, by design, so all
 of them can be exercised offline.
 
-**How the loop decides.** Detection and the refit run in a worker thread on a
-960 px copy of the preview, never on the UI thread; the worker drops stale
-frames rather than queueing them. A frame is kept only when it is sharp over
-the board region, momentarily still, visible to **both** cameras, and **on the
-pose currently being asked for**. That last gate is what keeps the drawn
-overlay and the capture the same thing: without it the session kept whatever it
-found useful while the outline sat untouched on screen.
+**The clock fires, the outline only suggests.** A full-resolution pair is
+taken every N seconds (`Seconds between photos`, default 10) whatever the
+board is doing. Each photo is judged the moment it is taken, in the worker
+thread, on a 960 px copy: kept when the board reads in **both** cameras,
+otherwise deleted from the session folder, the reason shown, and the same
+pose asked for again. A discarded photo does not consume a slot. The preview
+is analysed only to guide: where the outline is, the current tilt, which way
+to move.
 
-Accepted poses trigger a full-resolution still pair; the preview is only ever
-used for guidance. The session refuses to report itself complete until the
+It used to be the other way round: the session fired by itself when a preview
+frame was sharp, still and on the drawn pose. On the Raspberry that gave
+**2 photos in 10 minutes** on 10 December 2026, because the board had to match
+the outline and be still in the same analysed frame at about two frames a
+second, and Jose asked for the clock to rule. Do not bring the automatic
+trigger back as the default.
+
+The poses asked for come from `POSE_SCHEDULE` in `camera/pose_guidance.py`:
+consecutive entries change tilt range, lean direction, in-plane spin,
+position and size all at once, and every four rows visit the four tilt bins.
+The previous generator filled one bin before the next with the same spin and
+size, so the first three targets were 5, 2.5 and 7.5 degrees and looked like
+the same photo requested three times.
+
+The session refuses to report itself complete until the
 accepted views cover four tilt bins (0-10°, 10-30°, 30-45°, 45-70°) with at
 least 3 each, and `Finish with the views collected` is the deliberate way out
 when a pose cannot be reached. **The bins must stay contiguous.** They were

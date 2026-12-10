@@ -125,7 +125,10 @@ class CalibrationPage(QWidget):
         self._guided_busy = False        # capturando o esperando a rearmar
         self._last_left = None
         self._last_right = None
-        self._rearm_left = 0
+        self._shot_left = 0              # segundos hasta la proxima foto
+        self._verdict = None             # (titulo, detalle, tipo) de la ultima
+        self._verdict_ticks = 0          # segundos que el veredicto sigue en pantalla
+        self._live = ("", "", "search", None, None)
         self._match_hint = ""
 
         # Pide fotogramas al ritmo de la interfaz, no al de la camara. El
@@ -137,7 +140,7 @@ class CalibrationPage(QWidget):
 
         self._rearm_timer = QTimer(self)
         self._rearm_timer.setInterval(1000)
-        self._rearm_timer.timeout.connect(self._tick_rearm)
+        self._rearm_timer.timeout.connect(self._tick_shot)
 
         self._init_ui()
         self._load_current_calibration_status()
@@ -425,14 +428,15 @@ class CalibrationPage(QWidget):
 
         cfg = QHBoxLayout()
         cfg.setSpacing(6)
-        cfg.addWidget(QLabel("Repositioning pause:"))
+        cfg.addWidget(QLabel("Seconds between photos:"))
         self.rearm_spin = QSpinBox()
-        self.rearm_spin.setRange(0, 15)
-        self.rearm_spin.setValue(3)
+        self.rearm_spin.setRange(3, 30)
+        self.rearm_spin.setValue(10)
         self.rearm_spin.setSuffix(" s")
         self.rearm_spin.setToolTip(
-            "Time after each shot before the system looks for a pose again, so "
-            "you can move without it firing immediately."
+            "A photo is taken every this many seconds, whatever the board is "
+            "doing. The outline on screen is only a suggestion of where to "
+            "hold it."
         )
         cfg.addWidget(self.rearm_spin)
         cfg.addStretch()
@@ -830,18 +834,25 @@ class CalibrationPage(QWidget):
         """
         Arrancar el bucle guiado.
 
-        A diferencia del flujo por cuenta regresiva, aqui no se dispara cada N
-        segundos: se dispara cuando la pose que sostiene el operador es nitida,
-        esta quieta, la ven las dos camaras y aporta informacion que el
-        conjunto todavia no tiene. Una foto rechazada no gasta un cupo.
+        La foto sale por reloj, cada tantos segundos, pase lo que pase. El
+        contorno en pantalla solo sugiere donde poner el tablero. Cada foto
+        se revisa apenas se toma: si el tablero no se lee en las dos, se
+        descarta, se dice por que y la misma pose se pide otra vez. Una foto
+        descartada no gasta un cupo.
+
+        La primera version disparaba sola cuando el preview le parecia
+        bueno. En la Raspberry eso dio 2 fotos en 10 minutos y el operador
+        pidio, con razon, que el reloj mande.
         """
         target = self.num_images_spin.value()
         reply = QMessageBox.question(
             self, "Guided calibration",
-            f"The system will guide you until it has {target} useful views.\n\n"
-            "It only fires when the pose is worth keeping, so it may look at "
-            "many more frames than that. You need to cover the four tilt "
-            "ranges shown on screen.\n\n"
+            f"A photo is taken every {self.rearm_spin.value()} seconds until "
+            f"there are {target} good ones.\n\n"
+            "The outline on screen suggests where to hold the board; you do "
+            "not have to match it exactly. Each photo is checked on the spot "
+            "and, if the board cannot be read in both cameras, you are asked "
+            "to repeat it.\n\n"
             "Start?",
             QMessageBox.Yes | QMessageBox.No,
         )
@@ -874,6 +885,7 @@ class CalibrationPage(QWidget):
             self.camera_config, target_views=target,
             min_per_bin=DEFAULT_MIN_PER_BIN, parent=self)
         self.guided_worker.analysis.connect(self._on_guided_analysis)
+        self.guided_worker.still_judged.connect(self._on_still_judged)
         self.guided_worker.failed.connect(
             lambda m: self.add_log_message(f"Analisis: {m}", "WARNING"))
         self.guided_worker.start()
@@ -886,8 +898,12 @@ class CalibrationPage(QWidget):
             pass
 
         self._analysis_timer.start()
-        self.guided_panel.set_banner(
-            "Show the board", "Both cameras must see it", "search")
+        self._verdict = None
+        self._verdict_ticks = 0
+        self._live = ("", "Both cameras must see the board", "search", None, None)
+        self._shot_left = self.rearm_spin.value()
+        self._tick_shot()
+        self._rearm_timer.start()
 
     def _on_left_frame(self, frame):
         self._last_left = frame
@@ -921,12 +937,12 @@ class CalibrationPage(QWidget):
         self.guided_worker.offer(gl, gr)
 
     def _on_guided_analysis(self, res):
+        """Guia en vivo sobre el preview. No dispara nada: eso es del reloj."""
         if not self.guided_active:
             return
 
         st = res.get("status_obj")
         tilt = res.get("tilt_deg")
-        status = res.get("status")
 
         active_bin = None
         if tilt is not None:
@@ -935,66 +951,58 @@ class CalibrationPage(QWidget):
                     active_bin = label
                     break
 
-        if st is not None:
-            self.guided_panel.update_status(
-                st, active_bin, hint_text=self._translate_hint(st.hint))
-            self.btn_guided_finish.setEnabled(st.accepted >= 6)
-            self.progress_bar.setValue(int(round(100 * st.overall_progress())))
-            self.progress_message.setText(
-                f"{st.accepted} of {st.target} useful views "
-                f"({st.seen} frames seen)")
+        self._show_session_status(st, active_bin)
         self.guided_panel.set_tilt(tilt, active_bin)
 
         # Pintar el objetivo en las DOS vistas. El worker lo calcula sobre
         # la imagen reducida de deteccion, asi que hay que llevarlo a la
         # escala del preview; si no, la guia quedaria desplazada respecto de
         # lo que el operador ve.
-        self._match_hint = ("" if res.get("match", 0.0) >= res.get("min_match", DEFAULT_MIN_MATCH)
-                            else res.get("match_hint", ""))
+        matched = res.get("match", 0.0) >= res.get("min_match", DEFAULT_MIN_MATCH)
+        self._match_hint = "" if matched else res.get("match_hint", "")
         self._apply_target_overlays(res)
 
-        if self._guided_busy:
-            return
+        want = res.get("target_reason", "")
+        if res.get("status") == "no_board":
+            live, kind = res.get("message", ""), "search"
+        elif matched:
+            live, kind = "on the outline", "hold"
+        else:
+            live, kind = res.get("match_hint", ""), "pose"
+        self._live = (want, live, kind, tilt, st)
 
-        if status == "accepted":
-            self.add_log_message(f"View kept: {res.get('message')}", "INFO")
-            # Name what was just satisfied. Without it the operator sees the
-            # outline jump to a new place and has to infer that the previous
-            # one worked.
-            done = self._describe_accept(res, st)
-            self._guided_capture(done)
-        elif status == "no_board":
-            self.guided_panel.set_banner(
-                "Show the board", res.get("message", ""), "search")
-            self._set_preview_banner("Show the board",
-                                     res.get("message", ""), "search", tilt, st)
-        elif status == "rejected_quality":
-            sub = self._friendly_reason(res.get("message", ""))
-            mv, mx = res.get("motion_px"), res.get("max_motion_px")
-            if mv is not None and mx and mv > mx:
-                # Dar la cifra, no solo el adjetivo: asi el operador sabe si
-                # le falta mucho o esta a punto.
-                sub = (f"Moving: {mv:.1f} px, needs to drop below {mx:.1f}. "
-                       f"Hold it still for a second")
-            self.guided_panel.set_banner("Adjust", sub, "reject")
-            self._set_preview_banner("Adjust", sub, "reject", tilt, st)
-        elif status == "rejected_pose":
-            # El detalle de que falta ya aparece en la caja de ayuda, debajo.
-            # Repetirlo aqui solo gastaba espacio.
-            msg = res.get("message", "").lower()
-            # Three different things arrive here and they need three different
-            # answers: the operator is still lining the board up, the pose is
-            # one we already have, or the tilt is past the last bin. Telling
-            # someone mid-alignment that their tilt is out of range sends them
-            # to fix the one thing that is not wrong.
-            if "on the target" in msg:
-                sub = "Keep moving onto the outline"
-            elif "duplicat" in msg:
-                sub = "You already have this pose"
-            else:
-                sub = "That tilt is past the last bin"
-            self.guided_panel.set_banner("Change the pose", sub, "pose")
-            self._set_preview_banner("Change the pose", sub, "pose", tilt, st)
+        if not self._guided_busy:
+            self._render_guided_banner()
+
+    def _show_session_status(self, st, active_bin=None):
+        if st is None:
+            return
+        self.guided_panel.update_status(
+            st, active_bin, hint_text=self._translate_hint(st.hint))
+        self.btn_guided_finish.setEnabled(st.accepted >= 6)
+        self.progress_bar.setValue(int(round(100 * st.overall_progress())))
+        self.progress_message.setText(
+            f"{st.accepted} of {st.target} good photos "
+            f"({st.seen} taken)")
+
+    def _render_guided_banner(self):
+        """
+        El letrero grande: cuanto falta para la foto y que pose se sugiere.
+
+        Los primeros segundos despues de cada foto muestra el veredicto de
+        esa foto en vez de la cuenta, porque es lo unico que el operador
+        necesita saber en ese momento: si valio o si hay que repetirla.
+        """
+        want, live, kind, tilt, st = self._live
+        n = self._shot_left
+        if self._verdict is not None and self._verdict_ticks > 0:
+            title, detail, kind = self._verdict
+            sub = f"{detail}  ·  next photo in {n} s"
+        else:
+            title = f"Photo in {n}"
+            sub = "  ·  ".join(b for b in (want, live) if b)
+        self.guided_panel.set_banner(title, sub, kind)
+        self._set_preview_banner(title, sub, kind, tilt, st)
 
     def _apply_target_overlays(self, res):
         """Draw the pose to match on both previews, at preview scale."""
@@ -1100,74 +1108,109 @@ class CalibrationPage(QWidget):
         head = ", ".join(bits) if bits else "view kept"
         return f"{head}. {left} more to go" if left else head
 
-    def _guided_capture(self, done_text: str = ""):
-        """Pose buena: congelar el analisis y tomar el par a resolucion completa."""
+    def _tick_shot(self):
+        """Un segundo del reloj. Al llegar a cero toma la foto, sin condiciones."""
+        if not self.guided_active:
+            self._rearm_timer.stop()
+            return
+        if self._guided_busy:
+            return
+        if self._shot_left <= 0:
+            self._guided_capture()
+            return
+        self._render_guided_banner()
+        self._shot_left -= 1
+        if self._verdict_ticks > 0:
+            self._verdict_ticks -= 1
+
+    def _guided_capture(self):
+        """Detener guia y preview y tomar el par a resolucion completa."""
         self._guided_busy = True
+        self._rearm_timer.stop()
         self.guided_worker.set_paused(True)
         self._analysis_timer.stop()
-        sub = done_text or "Taking the shot, do not move the board"
-        self.guided_panel.set_banner("GOT IT", sub, "hold")
-        self._set_preview_banner("GOT IT", sub, "hold")
+        self.guided_panel.set_banner(
+            "Taking the photo", "Hold the board still", "capture")
+        self._set_preview_banner(
+            "Taking the photo", "Hold the board still", "capture")
         self.stop_preview_for_capture()
         QTimer.singleShot(350, self._guided_execute_capture)
 
     def _guided_execute_capture(self):
         if not self.guided_active:
             return
+        idx = self.images_captured
         try:
             self.stereo_camera.capture_single_calibration_pair(
-                self.capture_session_dir, self.images_captured)
-            self.images_captured += 1
+                self.capture_session_dir, idx)
         except Exception as e:
             self.add_log_message(f"Capture error: {e}", "ERROR")
             QMessageBox.critical(self, "Capture error", str(e))
             self.cancel_calibration()
             return
 
-        st = self.guided_worker.session.status() if self.guided_worker.session else None
-        if st is not None and st.complete:
+        self.guided_panel.set_banner(
+            "Checking the photo", "You can move now", "capture")
+        self._set_preview_banner(
+            "Checking the photo", "You can move now", "capture")
+        session_dir = Path(self.capture_session_dir)
+        self.guided_worker.judge_still(
+            session_dir / f"left_{idx:03d}.jpg",
+            session_dir / f"right_{idx:03d}.jpg")
+        self.start_preview_for_positioning()
+
+    def _discard_pair(self, idx: int):
+        """
+        Borrar del disco un par que no sirvio.
+
+        El ajuste final lee todo lo que haya en la carpeta de la sesion, asi
+        que una foto rechazada que se quede ahi entra a la calibracion igual.
+        """
+        import shutil
+        session_dir = Path(self.capture_session_dir)
+        for name in (f"left_{idx:03d}.jpg", f"right_{idx:03d}.jpg"):
+            try:
+                (session_dir / name).unlink()
+            except OSError:
+                pass
+        shutil.rmtree(session_dir / f"calib_pair_{idx:03d}", ignore_errors=True)
+
+    def _on_still_judged(self, res):
+        """El veredicto sobre la foto recien tomada; despues, otra cuenta."""
+        if not self.guided_active:
+            return
+
+        st = res.get("status_obj")
+        if res.get("ok"):
+            self.images_captured += 1
+            detail = self._describe_accept(res, st)
+            self._verdict = (f"Photo {self.images_captured} kept", detail, "hold")
             self.add_log_message(
-                f"Target reached: {st.accepted} useful views out of "
-                f"{st.seen} frames seen", "INFO")
+                f"Photo {self.images_captured} kept: {res.get('message')}", "INFO")
+        else:
+            self._discard_pair(self.images_captured)
+            why = self._friendly_reason(res.get("message", "")) or "not usable"
+            why = why[:1].upper() + why[1:]
+            self._verdict = ("Try again", why, "reject")
+            self.add_log_message(f"Photo discarded: {res.get('message')}",
+                                 "WARNING")
+
+        self._show_session_status(st)
+
+        if res.get("ok") and st is not None and st.complete:
+            self.add_log_message(
+                f"Target reached: {st.accepted} good photos out of "
+                f"{st.seen} taken", "INFO")
             self._finish_guided()
             return
 
-        self._rearm_left = self.rearm_spin.value()
-        self.start_preview_for_positioning()
-        if self._rearm_left > 0:
-            self._tick_rearm()
-            self._rearm_timer.start()
-        else:
-            self._resume_guided()
-
-    def _tick_rearm(self):
-        if not self.guided_active:
-            self._rearm_timer.stop()
-            return
-        if self._rearm_left > 0:
-            hint = ""
-            if self.guided_worker and self.guided_worker.session:
-                hint = self._translate_hint(self.guided_worker.session.hint())
-            self.guided_panel.set_banner(
-                f"Next pose in {self._rearm_left}", hint, "capture")
-            self._set_preview_banner(
-                f"Next pose in {self._rearm_left}", hint, "capture")
-            self._rearm_left -= 1
-        else:
-            self._rearm_timer.stop()
-            self._resume_guided()
-
-    def _resume_guided(self):
-        if not self.guided_active:
-            return
+        self._verdict_ticks = 4
+        self._shot_left = self.rearm_spin.value()
         self._guided_busy = False
         self.guided_worker.set_paused(False)
         self._analysis_timer.start()
-        hint = ""
-        if self.guided_worker and self.guided_worker.session:
-            hint = self._translate_hint(self.guided_worker.session.hint())
-        self.guided_panel.set_banner("Looking for a pose", hint, "search")
-        self._set_preview_banner("Looking for a pose", hint, "search")
+        self._tick_shot()
+        self._rearm_timer.start()
 
     def finish_guided_early(self):
         """

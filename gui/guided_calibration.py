@@ -24,7 +24,6 @@ Tres cosas gobiernan el diseno:
 
 from __future__ import annotations
 
-import time
 from typing import Optional, Tuple
 
 import cv2
@@ -36,8 +35,9 @@ from PyQt5.QtWidgets import (
 )
 
 from camera.calibration_guidance import GateAThresholds
-from camera.pose_guidance import (next_target_pose, pose_match,
-                                  project_board_outline, stereo_counterpart)
+from camera.pose_guidance import (pick_schedule_index, pose_match,
+                                  project_board_outline,
+                                  scheduled_target_pose, stereo_counterpart)
 from camera.guided_session import DEFAULT_MIN_PER_BIN, GuidedCalibrationSession
 
 # Paleta, igual que el resto de la aplicacion
@@ -57,10 +57,6 @@ ACCENT_BLUE = "#3B82F6"
 #: 1920x1440; detectar ahi cuesta demasiado para un bucle interactivo, y el
 #: angulo de inclinacion, que es lo que decide, no necesita esa resolucion.
 DETECT_WIDTH = 960
-
-#: Periodo de analisis para el que se fijo el umbral de movimiento, en
-#: segundos. Es el intervalo del temporizador de la pagina de calibracion.
-NOMINAL_ANALYSIS_S = 0.12
 
 
 def build_guided_board(camera_config):
@@ -110,31 +106,33 @@ def detect_charuco(gray, board, detector, adict):
 
 class GuidedAnalysisWorker(QThread):
     """
-    Corre deteccion y la decision de la sesion fuera del hilo de interfaz.
+    Corre la deteccion fuera del hilo de interfaz. Hace dos trabajos.
 
-    Recibe fotogramas por :meth:`offer`, que nunca bloquea: si el hilo esta
-    ocupado, el fotograma nuevo reemplaza al pendiente. Asi el analisis va
-    siempre sobre lo mas reciente y la cola no crece, que es lo que produciria
-    retraso visible entre lo que el operador hace y lo que la pantalla dice.
+    Sobre el preview, solo GUIA: dice si las dos camaras ven el tablero, que
+    inclinacion tiene y hacia donde moverlo para acercarse al contorno. No
+    decide nada ni guarda nada. Recibe fotogramas por :meth:`offer`, que
+    nunca bloquea: si el hilo esta ocupado, el fotograma nuevo reemplaza al
+    pendiente.
+
+    Sobre la foto ya tomada, JUZGA: :meth:`judge_still` recibe el par a
+    resolucion completa que el reloj acaba de disparar y responde si sirve.
+    La primera version disparaba ella misma cuando el preview le parecia
+    bueno, y en la Raspberry eso dio 2 fotos en 10 minutos: habia que
+    cuadrar el contorno y estar quieto en el mismo fotograma. Ahora la foto
+    sale por reloj pase lo que pase y lo unico que se le pregunta es si el
+    tablero se lee en las dos.
     """
 
     analysis = pyqtSignal(dict)
+    still_judged = pyqtSignal(dict)
     failed = pyqtSignal(str)
 
     def __init__(self, camera_config, target_views: int,
-                 min_per_bin: int = DEFAULT_MIN_PER_BIN,
-                 max_motion_px: float = 3.5, parent=None):
+                 min_per_bin: int = DEFAULT_MIN_PER_BIN, parent=None):
         super().__init__(parent)
         self.camera_config = camera_config
         self.target_views = int(target_views)
         self.min_per_bin = int(min_per_bin)
-        # El umbral por defecto del modulo de medidas (2 px) se penso para un
-        # flujo donde la camara esta fija. Aqui el tablero va en la mano: a un
-        # metro, un pixel de la imagen reducida son unos 0.8 mm, asi que 2 px
-        # rechaza el temblor normal de una mano firme y el sistema no
-        # dispararia nunca. 3.5 px deja pasar la mano quieta y sigue
-        # rechazando el tablero en movimiento.
-        self.max_motion_px = float(max_motion_px)
         # Baseline del rig, para situar el objetivo en la camara derecha.
         try:
             cal = getattr(camera_config, 'calibration_data', None) or {}
@@ -145,9 +143,9 @@ class GuidedAnalysisWorker(QThread):
         self._mutex = QMutex()
         self._wait = QWaitCondition()
         self._pending: Optional[Tuple[np.ndarray, np.ndarray]] = None
+        self._still: Optional[Tuple[str, str]] = None
         self._running = True
         self._paused = False
-        self._last_t: Optional[float] = None
 
         self.board, self.detector, self.adict = build_guided_board(camera_config)
         self.session: Optional[GuidedCalibrationSession] = None
@@ -161,8 +159,16 @@ class GuidedAnalysisWorker(QThread):
         self._mutex.unlock()
         self._wait.wakeAll()
 
+    def judge_still(self, left_path: str, right_path: str) -> None:
+        """Pedir el veredicto sobre el par recien tomado. Corre aunque este
+        en pausa: la pausa es para el preview, no para esto."""
+        self._mutex.lock()
+        self._still = (str(left_path), str(right_path))
+        self._mutex.unlock()
+        self._wait.wakeAll()
+
     def set_paused(self, paused: bool) -> None:
-        """Pausar el analisis mientras se toma la foto a resolucion completa."""
+        """Pausar la guia mientras se toma la foto a resolucion completa."""
         self._mutex.lock()
         self._paused = bool(paused)
         self._pending = None
@@ -180,19 +186,54 @@ class GuidedAnalysisWorker(QThread):
     def run(self) -> None:
         while True:
             self._mutex.lock()
-            while self._running and (self._pending is None or self._paused):
+            while (self._running and self._still is None
+                   and (self._pending is None or self._paused)):
                 self._wait.wait(self._mutex, 200)
             if not self._running:
                 self._mutex.unlock()
                 return
-            gray_l, gray_r = self._pending
-            self._pending = None
+            still, self._still = self._still, None
+            pair = None
+            if still is None:
+                pair, self._pending = self._pending, None
             self._mutex.unlock()
 
             try:
-                self._process(gray_l, gray_r)
+                if still is not None:
+                    self._judge(*still)
+                elif pair is not None:
+                    self._process(*pair)
             except Exception as exc:                      # noqa: BLE001
                 self.failed.emit(str(exc))
+                if still is not None:
+                    # Sin respuesta la pagina se quedaria esperando el
+                    # veredicto para siempre.
+                    self.still_judged.emit({
+                        "ok": False, "status": "error",
+                        "message": f"could not read the photo: {exc}",
+                        "tilt_deg": None,
+                        "status_obj": (self.session.status()
+                                       if self.session else None)})
+
+    def _ensure_session(self, w: int, h: int) -> None:
+        if self.session is not None:
+            return
+        self.session = GuidedCalibrationSession(
+            self.board, (w, h),
+            target_views=self.target_views,
+            # La foto se toma con el preview detenido: no hay fotograma
+            # anterior contra el que medir movimiento. Y el papel blanco
+            # bien expuesto pasa de 250 con facilidad, asi que el limite de
+            # saturacion pensado para el preview rechazaria fotos buenas.
+            thresholds=GateAThresholds(enable_stability=False,
+                                       max_clipped_fraction=0.25),
+            min_per_bin=self.min_per_bin,
+            # Reajustar en cada vista haria crecer el costo hasta
+            # bloquear el ritmo; cada tres da realimentacion suficiente.
+            refit_every=3,
+            compute_max_ere=True,
+            reject_duplicates=False,
+        )
 
     def _target_overlays(self, st, current_pts):
         """
@@ -210,19 +251,13 @@ class GuidedAnalysisWorker(QThread):
             d = (self.session._d if self.session._d is not None
                  else np.zeros(5))
 
-            missing = None
-            for lo, hi, label in self.session.tilt_bins:
-                if st.bin_counts.get(label, 0) < self.session.min_per_bin:
-                    missing = (lo, hi, label)
-                    break
-            worst = None
-            if st.uncertainty is not None:
-                worst, _ = st.uncertainty.max_iod()
-
-            tp = next_target_pose(
-                self.session.board, K, self.session.image_size,
-                missing_bin=missing, worst_param=worst,
-                taken_tilts=[p.tilt_deg for p in self.session._poses])
+            counts = [(lo, hi, st.bin_counts.get(label, 0))
+                      for lo, hi, label in self.session.tilt_bins]
+            idx = pick_schedule_index(st.accepted, counts,
+                                      self.session.min_per_bin)
+            tp = scheduled_target_pose(
+                self.session.board, K, self.session.image_size, idx,
+                baseline_m=self.baseline_m)
 
             left = project_board_outline(self.session.board, tp.rvec, tp.tvec, K, d)
             rv, tv = stereo_counterpart(tp.rvec, tp.tvec,
@@ -234,52 +269,30 @@ class GuidedAnalysisWorker(QThread):
                 score, hint = pose_match(current_pts, left,
                                          self.session.image_size)
             return {"target_left": left, "target_right": right,
-                    "target_reason": tp.reason, "match": score,
-                    "match_hint": hint}
+                    "target_reason": tp.reason, "target_tilt": tp.tilt_deg,
+                    "match": score, "match_hint": hint}
         except Exception as exc:                          # noqa: BLE001
             self.failed.emit(f"target pose: {exc}")
             return empty
 
-    def _process(self, gray_l: np.ndarray, gray_r: np.ndarray) -> None:
-        if self.session is None:
-            h, w = gray_l.shape[:2]
-            self.session = GuidedCalibrationSession(
-                self.board, (w, h),
-                target_views=self.target_views,
-                thresholds=GateAThresholds(max_motion_px=self.max_motion_px),
-                min_per_bin=self.min_per_bin,
-                # Reajustar en cada vista haria crecer el costo hasta
-                # bloquear el ritmo; cada tres da realimentacion suficiente.
-                refit_every=3,
-                compute_max_ere=True,
-            )
-
-        # El umbral de movimiento es una velocidad, no un salto entre
-        # fotogramas. Se escribio para un analisis cada 120 ms; la Raspberry
-        # tarda tres o cuatro veces eso por par, y entonces los mismos 3.5 px
-        # entre fotogramas consecutivos exigian una mano tres o cuatro veces
-        # mas quieta que la que se queria exigir. Se escala con el tiempo
-        # real transcurrido, con tope en 4x para que un hueco largo no deje
-        # pasar un tablero que de verdad se mueve.
-        now = time.monotonic()
-        dt = NOMINAL_ANALYSIS_S if self._last_t is None else now - self._last_t
-        self._last_t = now
-        scale = float(np.clip(dt / NOMINAL_ANALYSIS_S, 1.0, 4.0))
-        motion_limit = self.max_motion_px * scale
-        self.session.thresholds.max_motion_px = motion_limit
-
+    def _detect_pair(self, gray_l, gray_r):
+        """(corners_l, ids_l, seen_right). Derecha solo si hay izquierda."""
         corners_l, ids_l = detect_charuco(gray_l, self.board, self.detector, self.adict)
-
-        # Condicion binocular: la vista solo sirve para los extrinsecos si
-        # ambas camaras ven el tablero. Se comprueba antes de ofrecerla a la
-        # sesion para no gastar un cupo en algo que no se puede emparejar.
         seen_right = False
         if corners_l is not None:
             corners_r, _ = detect_charuco(gray_r, self.board, self.detector, self.adict)
             seen_right = corners_r is not None and len(corners_r) >= 6
+        return corners_l, ids_l, seen_right
+
+    def _process(self, gray_l: np.ndarray, gray_r: np.ndarray) -> None:
+        """Guia sobre el preview. No guarda nada."""
+        h, w = gray_l.shape[:2]
+        self._ensure_session(w, h)
+        st = self.session.status()
+
+        corners_l, ids_l, seen_right = self._detect_pair(gray_l, gray_r)
 
         if corners_l is None or not seen_right:
-            st = self.session.status()
             self.analysis.emit({
                 **self._target_overlays(st, None),
                 "status": "no_board",
@@ -287,43 +300,65 @@ class GuidedAnalysisWorker(QThread):
                             else "the right camera cannot see it"),
                 "tilt_deg": None,
                 "corners": None,
+                "min_match": self.session.min_match,
                 "status_obj": st,
             })
             return
 
-        # The target has to be worked out BEFORE the frame is offered, so the
-        # session can judge the frame against the pose it is currently asking
-        # for. Computing it afterwards would score the frame against the next
-        # target instead of the one the operator was looking at.
         pts = np.asarray(corners_l, np.float32).reshape(-1, 2)
-        target = self._target_overlays(self.session.status(), pts)
-
-        res = self.session.submit(gray_l, corners_l, ids_l,
-                                  match_score=target.get("match"))
-        st = self.session.status()
-        if res.accepted:
-            # Recompute so the overlay jumps straight to the next pose
-            # instead of lingering one frame on the one just satisfied.
-            target = self._target_overlays(st, pts)
-            target["match"] = 0.0
-            target["match_hint"] = ""
-
-        motion = None
-        if res.verdict is not None and res.verdict.metrics is not None:
-            motion = res.verdict.metrics.motion_px
-
+        pose = self.session._estimate_pose(corners_l, ids_l)
         payload = {
-            "status": res.status,
-            "message": res.message,
-            "tilt_deg": None if res.pose is None else res.pose.tilt_deg,
-            "motion_px": motion,
-            "max_motion_px": motion_limit,
-            "min_match": self.session.min_match,
+            "status": "live",
+            "message": "",
+            "tilt_deg": None if pose is None else pose.tilt_deg,
             "corners": pts,
+            "min_match": self.session.min_match,
             "status_obj": st,
         }
-        payload.update(target)
+        payload.update(self._target_overlays(st, pts))
         self.analysis.emit(payload)
+
+    @staticmethod
+    def _read_still(path: str) -> np.ndarray:
+        """La foto en gris y al ancho de deteccion. Se decodifica ya
+        reducida a un cuarto, que en la Raspberry es varias veces mas
+        rapido que abrir los 12 MP para encogerlos despues."""
+        img = cv2.imread(path, cv2.IMREAD_REDUCED_GRAYSCALE_4)
+        if img is None or img.shape[1] < DETECT_WIDTH // 2:
+            img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+        if img is None:
+            raise IOError(f"unreadable image {path}")
+        h, w = img.shape[:2]
+        if w != DETECT_WIDTH:
+            s = DETECT_WIDTH / float(w)
+            img = cv2.resize(img, (DETECT_WIDTH, int(round(h * s))),
+                             interpolation=cv2.INTER_AREA)
+        return img
+
+    def _judge(self, left_path: str, right_path: str) -> None:
+        """Veredicto sobre el par a resolucion completa recien tomado."""
+        gray_l = self._read_still(left_path)
+        gray_r = self._read_still(right_path)
+        h, w = gray_l.shape[:2]
+        self._ensure_session(w, h)
+
+        corners_l, ids_l, seen_right = self._detect_pair(gray_l, gray_r)
+
+        if corners_l is None or not seen_right:
+            st = self.session.status()
+            self.still_judged.emit({
+                "ok": False, "status": "no_board",
+                "message": ("the board is not readable in the left photo"
+                            if corners_l is None else
+                            "the board is not readable in the right photo"),
+                "tilt_deg": None, "status_obj": st})
+            return
+
+        res = self.session.submit(gray_l, corners_l, ids_l)
+        self.still_judged.emit({
+            "ok": res.accepted, "status": res.status, "message": res.message,
+            "tilt_deg": None if res.pose is None else res.pose.tilt_deg,
+            "status_obj": self.session.status()})
 
 
 # ── Widgets ──────────────────────────────────────────────────────────────────
