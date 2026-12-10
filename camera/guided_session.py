@@ -38,7 +38,7 @@ import numpy as np
 
 from camera.calibration_guidance import (
     DISTORTION_PARAMS, FrameVerdict, GateAThresholds, PINHOLE_PARAMS, PoseInfo,
-    UncertaintyState, analyze_pose, converged, evaluate_frame,
+    UncertaintyState, analyze_pose, board_corners, converged, evaluate_frame,
     intrinsics_covariance, max_ere, max_ere_from_covariance,
     rescale_to_opencv_sigmas,
     pose_novelty, rejection_category, uncertainty_from_std,
@@ -160,7 +160,7 @@ class GuidedCalibrationSession:
         self._unmatched_streak = 0
         self._relaxed = False
 
-        self.corners_on_board = len(board.getChessboardCorners())
+        self.corners_on_board = len(board_corners(board))
 
         self._corners: List[np.ndarray] = []
         self._ids: List[np.ndarray] = []
@@ -211,7 +211,7 @@ class GuidedCalibrationSession:
     def _estimate_pose(self, corners: np.ndarray, ids: np.ndarray) -> Optional[PoseInfo]:
         if ids is None or len(ids) < 6:
             return None
-        obj = self.board.getChessboardCorners()[np.asarray(ids).flatten()]
+        obj = board_corners(self.board)[np.asarray(ids).flatten()]
         d = self._d if self._d is not None else np.zeros(5)
         ok, rvec, tvec = cv2.solvePnP(
             obj.astype(np.float64),
@@ -222,10 +222,19 @@ class GuidedCalibrationSession:
     def _refit(self) -> None:
         if len(self._corners) < self.min_views_to_fit:
             return
+        # cv2.calibrateCameraExtended, not the aruco wrapper around it: the
+        # wrapper only builds these object points and then calls the same
+        # function, and it is missing from OpenCV builds without contrib
+        # and from 4.7+ in some packagings.
+        all_corners = board_corners(self.board)
+        obj_pts = [all_corners[np.asarray(i).flatten()]
+                   .astype(np.float32).reshape(-1, 1, 3) for i in self._ids]
+        img_pts = [np.asarray(c, np.float32).reshape(-1, 1, 2)
+                   for c in self._corners]
         try:
             (rms, K, d, rvecs, tvecs, sdI, _,
-             _) = cv2.aruco.calibrateCameraCharucoExtended(
-                self._corners, self._ids, self.board, self.image_size, None, None)
+             _) = cv2.calibrateCameraExtended(
+                obj_pts, img_pts, self.image_size, None, None)
         except cv2.error as exc:
             logger.warning("refit failed: %s", exc)
             return
@@ -241,7 +250,7 @@ class GuidedCalibrationSession:
             # metric. The diagonal-only fallback overstates the error badly,
             # because it throws away the focal-length/distance and principal-
             # point/translation correlations.
-            objs = [self.board.getChessboardCorners()[np.asarray(i).flatten()]
+            objs = [board_corners(self.board)[np.asarray(i).flatten()]
                     for i in self._ids]
             cov = intrinsics_covariance(objs, self._corners, rvecs, tvecs,
                                         K, d, rms)

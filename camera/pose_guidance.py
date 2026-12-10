@@ -34,6 +34,8 @@ from typing import List, Optional, Sequence, Tuple
 import cv2
 import numpy as np
 
+from camera.calibration_guidance import board_corners
+
 #: In-plane rotation applied to every generated pose.
 #:
 #: Rojtberg and Kuijper rotate by this much so the pattern is parallel to
@@ -64,7 +66,7 @@ class TargetPose:
 
 def _board_extent(board) -> Tuple[float, float]:
     """Board width and height in metres, from its own corner coordinates."""
-    pts = np.asarray(board.getChessboardCorners(), np.float64).reshape(-1, 3)
+    pts = board_corners(board).astype(np.float64)
     return float(np.ptp(pts[:, 0])), float(np.ptp(pts[:, 1]))
 
 
@@ -76,7 +78,7 @@ def board_outline_3d(board) -> np.ndarray:
     silhouette.
     """
     bw, bh = _board_extent(board)
-    pts = np.asarray(board.getChessboardCorners(), np.float64).reshape(-1, 3)
+    pts = board_corners(board).astype(np.float64)
     x0, y0 = float(pts[:, 0].min()), float(pts[:, 1].min())
     c = [(x0, y0), (x0 + bw, y0), (x0 + bw, y0 + bh), (x0, y0 + bh)]
     return np.array([[x, y, 0.0] for x, y in c], np.float64)

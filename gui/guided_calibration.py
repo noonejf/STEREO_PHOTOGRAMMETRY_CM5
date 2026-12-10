@@ -70,7 +70,10 @@ def build_guided_board(camera_config):
     sq = st.charuco_square_size_mm / 1000.0
     mk = st.charuco_marker_size_mm / 1000.0
 
-    if hasattr(cv2.aruco, "CharucoBoard"):
+    # Se pregunta por CharucoDetector y no por CharucoBoard: OpenCV 4.6, el
+    # de apt en Raspberry Pi OS, ya tiene la clase CharucoBoard y todavia no
+    # el detector, asi que la otra pregunta elegia la ruta nueva y reventaba.
+    if hasattr(cv2.aruco, "CharucoDetector"):
         board = cv2.aruco.CharucoBoard(
             (st.charuco_squares_x, st.charuco_squares_y), sq, mk, adict)
         return board, cv2.aruco.CharucoDetector(board), adict

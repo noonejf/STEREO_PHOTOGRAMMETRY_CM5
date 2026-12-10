@@ -36,6 +36,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from camera.calibration_guidance import board_corners  # noqa: E402
 from camera.calibration_guidance import (  # noqa: E402
     analyze_pose, evaluate_frame, tenengrad, GateAThresholds, PoseInfo,
 )
@@ -52,7 +53,7 @@ CORNERS_ON_BOARD = (SQUARES_X - 1) * (SQUARES_Y - 1)
 
 def build_board():
     adict = cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, DICT_NAME))
-    if hasattr(cv2.aruco, "CharucoBoard"):
+    if hasattr(cv2.aruco, "CharucoDetector"):
         board = cv2.aruco.CharucoBoard(
             (SQUARES_X, SQUARES_Y), SQUARE_MM / 1000.0, MARKER_MM / 1000.0, adict)
         detector = cv2.aruco.CharucoDetector(board)
@@ -132,7 +133,7 @@ def analyze_session(session: Path, thresholds: GateAThresholds) -> Optional[Dict
             }
             if corners is not None and ids is not None and len(corners) >= 6:
                 K = guess_intrinsics(w, h)
-                obj = board.getChessboardCorners()[ids.flatten()]
+                obj = board_corners(board)[ids.flatten()]
                 ok, rvec, tvec = cv2.solvePnP(
                     obj.astype(np.float64),
                     np.asarray(corners, np.float64).reshape(-1, 1, 2),

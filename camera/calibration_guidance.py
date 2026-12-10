@@ -52,6 +52,20 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 
+def board_corners(board) -> np.ndarray:
+    """Chessboard corners of a ChArUco board, as an (N, 3) array.
+
+    OpenCV 4.7 turned this into a method. The 4.6 that Raspberry Pi OS ships
+    through apt still has it as a plain attribute, and calling the method
+    there raises AttributeError.
+    """
+    if hasattr(board, "getChessboardCorners"):
+        pts = board.getChessboardCorners()
+    else:
+        pts = board.chessboardCorners
+    return np.asarray(pts).reshape(-1, 3)
+
+
 # --------------------------------------------------------------------------
 # Gate A: is this frame usable at all?
 # --------------------------------------------------------------------------
