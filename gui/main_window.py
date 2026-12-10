@@ -9,6 +9,7 @@ Sidebar de navegación + QStackedWidget con 3 páginas:
 
 import sys
 from datetime import datetime
+from pathlib import Path
 
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -615,6 +616,41 @@ class PhotogrammetryDashboard(QMainWindow):
         self.btn_capture_3d.setEnabled(self.is_calibrated)
         og.addWidget(self.btn_capture_3d)
 
+        # Rafaga. Va junto a la captura de una foto porque es la misma
+        # operacion repetida, y se habilita con lo mismo: sin calibracion
+        # los pares no se pueden triangular.
+        self.btn_burst = QPushButton("  Continuous Capture (Burst)")
+        self.btn_burst.setIcon(get_icon("camera", "white", 16))
+        self.btn_burst.setFixedHeight(34)
+        self.btn_burst.setStyleSheet(
+            f"QPushButton {{ background-color: {BG_CARD}; color: {TEXT_PRIMARY}; border-radius: 6px; }}"
+            f"QPushButton:hover {{ background-color: #3B4B60; }}"
+            f"QPushButton:disabled {{ background-color: {BG_CARD}; color: {TEXT_DIM}; }}"
+        )
+        self.btn_burst.setToolTip(
+            "Photo after photo on both cameras at full resolution, one "
+            "process per camera for the whole run."
+        )
+        self.btn_burst.clicked.connect(self.open_burst_capture)
+        self.btn_burst.setEnabled(self.is_calibrated)
+        og.addWidget(self.btn_burst)
+
+        # El visor NO depende de camaras ni de calibracion: mira ficheros.
+        # Por eso esta siempre activo, tambien en Processing Only Mode.
+        self.btn_browse_captures = QPushButton("  Browse / Delete Captures")
+        self.btn_browse_captures.setIcon(get_icon("folder", TEXT_PRIMARY, 16))
+        self.btn_browse_captures.setFixedHeight(34)
+        self.btn_browse_captures.setStyleSheet(
+            f"QPushButton {{ background-color: {BG_CARD}; color: {TEXT_PRIMARY}; border-radius: 6px; }}"
+            f"QPushButton:hover {{ background-color: #3B4B60; }}"
+        )
+        self.btn_browse_captures.setToolTip(
+            "Look through every capture session as a reduced preview and "
+            "delete the ones that are no use. Not part of the pipeline."
+        )
+        self.btn_browse_captures.clicked.connect(self.open_capture_browser)
+        og.addWidget(self.btn_browse_captures)
+
         self.btn_process_3d = QPushButton("  Process Captures")
         self.btn_process_3d.setIcon(get_icon("processing", "white", 16))
         self.btn_process_3d.setFixedHeight(34)
@@ -753,6 +789,11 @@ class PhotogrammetryDashboard(QMainWindow):
             self.btn_start_preview.setEnabled(False)
             self.btn_stop_preview.setEnabled(False)
             self.btn_capture_3d.setEnabled(False)
+            # El visor de capturas sigue activo aqui a proposito: lee
+            # ficheros y no necesita ni camaras ni calibracion.
+            if hasattr(self, 'btn_burst'):
+                self.btn_burst.setEnabled(False)
+                self.btn_burst.setText("  Burst (Unavailable)")
             self.btn_start_preview.setText("  Preview (Unavailable)")
             self.btn_capture_3d.setText("  Capture (Unavailable)")
             if self.is_calibrated:
@@ -895,6 +936,8 @@ class PhotogrammetryDashboard(QMainWindow):
             self.calibration_details_frame.setVisible(True)
             if hasattr(self, 'btn_capture_3d'):
                 self.btn_capture_3d.setEnabled(self.cameras_available)
+            if hasattr(self, 'btn_burst'):
+                self.btn_burst.setEnabled(self.cameras_available)
             if hasattr(self, 'btn_process_3d'):
                 self.btn_process_3d.setEnabled(True)
             self.is_calibrated = True
@@ -908,6 +951,8 @@ class PhotogrammetryDashboard(QMainWindow):
                 self.calibration_details_frame.setVisible(False)
             if hasattr(self, 'btn_capture_3d'):
                 self.btn_capture_3d.setEnabled(False)
+            if hasattr(self, 'btn_burst'):
+                self.btn_burst.setEnabled(False)
             if hasattr(self, 'btn_process_3d'):
                 self.btn_process_3d.setEnabled(False)
             self.is_calibrated = False
@@ -916,6 +961,47 @@ class PhotogrammetryDashboard(QMainWindow):
             self.status_calibration_label.setText(
                 f"Calibration: {'OK' if self.is_calibrated else 'Required'}"
             )
+
+    # ── Burst capture and the capture library ─────────────────────────────────
+
+    def open_burst_capture(self):
+        """La rafaga. Necesita camaras de verdad, asi que lo dice si no hay."""
+        if not self.cameras_available:
+            QMessageBox.warning(
+                self, "No cameras",
+                "Burst capture needs the cameras.\n\n"
+                "This machine is in Processing Only Mode, so there is "
+                "nothing to shoot with. Use 'Browse / Delete Captures' to "
+                "go through the sessions already on disk."
+            )
+            return
+        if not self.is_calibrated:
+            QMessageBox.warning(
+                self, "Warning",
+                "Cameras must be calibrated before capturing."
+            )
+            return
+        try:
+            from gui.burst_dialog import BurstDialog
+            if self.preview_active:
+                self.stop_preview()
+            dlg = BurstDialog(self.camera_config, self.stereo_camera, self)
+            dlg.pares_listos.connect(
+                lambda n: self.log_message(f"Burst finished: {n} pairs saved")
+            )
+            dlg.exec_()
+            self.btn_process_3d.setEnabled(self.is_calibrated)
+        except Exception as e:
+            self.log_message(f"Burst capture error: {e}", "ERROR")
+
+    def open_capture_browser(self):
+        """El visor de la biblioteca. No toca camaras ni el pipeline."""
+        try:
+            from gui.capture_browser import CaptureBrowser
+            CaptureBrowser(Path("data/captures"), self).exec_()
+            self.log_message("Capture library closed")
+        except Exception as e:
+            self.log_message(f"Capture browser error: {e}", "ERROR")
 
     # ── 3D Capture ────────────────────────────────────────────────────────────
 
@@ -944,6 +1030,7 @@ class PhotogrammetryDashboard(QMainWindow):
     def _start_countdown_capture(self):
         self.log_message("Starting capture countdown...")
         self.btn_capture_3d.setEnabled(False)
+        self.btn_burst.setEnabled(False)
         self.btn_calibrate.setEnabled(False)
         self.btn_cancel.setVisible(True)
         self.countdown_thread = CountdownThread(10)
@@ -1000,6 +1087,9 @@ class PhotogrammetryDashboard(QMainWindow):
 
     def _cleanup_after_capture(self, restart_preview=False):
         self.btn_capture_3d.setEnabled(
+            self.is_calibrated and self.cameras_available
+        )
+        self.btn_burst.setEnabled(
             self.is_calibrated and self.cameras_available
         )
         self.btn_calibrate.setEnabled(True)

@@ -511,6 +511,57 @@ is global: the cable does not turn sharply. See
 
 All three trainers checkpoint and resume on CPU.
 
+## Capture: one pair, or a burst
+
+A single pair is `StereoCamera.capture_stereo_pair()`: one fresh
+`libcamera-jpeg` per photo, two threads, `-t 2000` so the AE settles. That
+process start is the cost, not the sensor, so it does not scale to a tanda.
+
+**Burst mode** is `camera/burst_capture.py`, reached from the dashboard
+button `Continuous Capture (Burst)` through `gui/burst_dialog.py`. It keeps
+**one process per camera alive for the whole run**. Four facts decided its
+shape, all from the official Raspberry Pi camera documentation:
+
+- **`rpicam-still` has no burst mode and the docs say so**, proposing
+  `rpicam-vid --codec mjpeg --segment 1` instead, which writes one JPEG per
+  frame. That is what this uses. Do not "fix" it back to a still command.
+- **The resolution does not drop.** `--mode` applies to "stored videos and
+  stills", so `--mode 4056:3040:12:P` reads the full sensor on the video
+  path too. What changes is the encoder.
+- **Therefore `--quality` matters.** rpicam-vid defaults to **50**, which is
+  a real and silent loss on a 1 px wire. The dialog defaults to 95.
+- **`--sync server` / `--sync client`** aligns frame starts within tens of
+  microseconds for two cameras of the same model on the same Pi. The client
+  must start first. It costs a run-in of about 100 frames before the sync
+  point, a number that lives in the tuning file, so the pairing takes the
+  **last** `n_pares` of each camera rather than discarding a fixed count.
+  At a low frame rate that run-in is long: 100 frames at 2 fps is 50 s, and
+  the dialog says so before you press.
+- **The 3A is not shared.** The docs are explicit that two processes cannot
+  synchronise exposure and white balance. Left on auto, the two cameras
+  re-decide mid-run and the pair stops being comparable, so the dialog warns
+  and offers `--shutter`, `--gain` and `--awbgains`.
+
+A burst writes **one folder per pair**, `stereo_<ts>_0001/left.jpg`, which
+is the same shape a single capture already has, so nothing downstream
+changed.
+
+**The achieved rate is never estimated, only measured.** `ResultadoRafaga`
+reports pairs, seconds and ms between pairs for the run that just happened,
+and `tools/probar_rafaga.py` sweeps requested rates on the Pi to find the
+real ceiling. `--seco` prints the commands without a camera, which is the
+only part of this reviewable off the Pi.
+
+**`gui/capture_browser.py` is deliberately not part of the pipeline.** It
+opens over all of `data/captures` whenever you want, so it stays enabled in
+Processing Only Mode. Thumbnails decode at `cv2.IMREAD_REDUCED_COLOR_8`,
+1/8 straight out of the JPEG decoder, never assembling the 12 Mpx frame:
+480 sessions build in 0.8 s and all their thumbnails land within ~12 s.
+Deleting removes the whole pair folder, after a confirmation naming the
+count and the megabytes. Incomplete sessions get their own filter, because
+they are what you clean first: of the 481 folders in the archive, 466 have
+an image.
+
 ## Calibration
 
 ### How it works today
