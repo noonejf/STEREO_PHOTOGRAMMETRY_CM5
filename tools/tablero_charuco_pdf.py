@@ -101,11 +101,28 @@ def main():
     alto = st.charuco_squares_y * lado
     mx = (A4_MM[0] - ancho) / 2.0
     my_sup = (A4_MM[1] - alto) / 2.0
-    if mx < MARGEN_MINIMO_MM or my_sup < MARGEN_MINIMO_MM:
+    if ancho >= A4_MM[0] or alto >= A4_MM[1]:
         raise SystemExit(
-            f"el tablero mide {ancho:.1f} x {alto:.1f} mm y en A4 deja "
-            f"margenes de {mx:.1f} y {my_sup:.1f} mm: la impresora lo va a "
-            f"escalar. Usa --lado mas chico.")
+            f"el tablero mide {ancho:.1f} x {alto:.1f} mm y no entra en una "
+            f"A4 de {A4_MM[0]:.0f} x {A4_MM[1]:.0f}. Usa --lado mas chico.")
+    if mx < MARGEN_MINIMO_MM or my_sup < MARGEN_MINIMO_MM:
+        # Aviso y no abortar. Esto empezo siendo un error, bajo la idea de
+        # que la impresora solo encoge cuando el contenido no cabe. Medido
+        # el 10 de diciembre de 2026 sobre dos impresiones de tamanos
+        # distintos, la de Jose encoge SIEMPRE lo mismo, un 95.8 %: es
+        # "ajustar al area imprimible", que no mira si hacia falta. Contra
+        # eso la salida es pedir un tablero mas GRANDE a proposito para que
+        # el encogimiento lo deje donde se quiere, que es justo lo que
+        # tools/escala_tablero.py --objetivo calcula. Abortar aqui hacia
+        # imposible seguir su consejo.
+        print(f"aviso: margenes de {mx:.1f} y {my_sup:.1f} mm, por debajo "
+              f"de {MARGEN_MINIMO_MM:.0f}.")
+        print("  Si tu impresora encoge para ajustar al area imprimible, "
+              "esto es a proposito")
+        print("  y el tablero saldra mas chico en el papel. Si no, puede "
+              "quedar cortado.")
+        print("  Mide el tablero impreso de todas formas: es el unico dato "
+              "que cuenta.")
 
     # El tablero se baja respecto del centro para dejar la cabecera en el
     # margen de arriba. Lo que se gana abajo no hace falta, y lo de arriba
@@ -128,6 +145,15 @@ def main():
     ax.imshow(raster, cmap="gray", vmin=0, vmax=255, interpolation="none",
               extent=(mx, mx + ancho, y0, y0 + alto), zorder=2)
 
+    # Se probaron marcas de esquina en vectores, para medir entre lineas
+    # finas en vez de entre bordes de cuadro negro, y se quitaron el 10 de
+    # diciembre de 2026. Resuelven el error chico, la expansion de la tinta,
+    # del orden de 0.1 mm en 259; el que manda es el de lectura con regla,
+    # 0.5 mm, cinco veces mayor. Y a cambio dejaban sin contestar donde se
+    # mide, si entre las puntas de las marcas o entre sus lineas, que son
+    # 15 mm de diferencia. El borde del cuadro negro exterior ES la esquina
+    # del tablero y no admite dos lecturas.
+
     marcador = lado * st.charuco_marker_size_mm / st.charuco_square_size_mm
     cx = A4_MM[0] / 2.0
     ax.text(cx, A4_MM[1] - 6.0,
@@ -136,13 +162,14 @@ def main():
             f"marcador {marcador:.1f} mm",
             ha="center", va="top", fontsize=8)
     ax.text(cx, A4_MM[1] - 11.5,
-            "Imprimir al 100 %, sin ajustar a la pagina. Ya impreso, el "
-            f"tablero entero tiene que medir {ancho:.1f} x {alto:.1f} mm.",
+            "Imprimir al 100 %, sin ajustar a la pagina. Ya impreso, borde "
+            f"negro a borde negro, tiene que medir {ancho:.1f} x {alto:.1f} "
+            f"mm. Mide tres veces y promedia.",
             ha="center", va="top", fontsize=6.5)
     ax.text(cx, A4_MM[1] - 15.5,
-            "Si no mide eso, la impresion se escalo: mide un cuadro con el "
-            "calibrador y pon ese valor en charuco_square_size_mm. "
-            "Pegar sobre tapa rigida y plana.",
+            "Si no mide eso, la impresion se escalo: pasa las dos medidas a "
+            "tools/escala_tablero.py y te dice que poner en "
+            "charuco_square_size_mm. Pegar sobre tapa rigida y plana.",
             ha="center", va="top", fontsize=6.5)
 
     with PdfPages(salida) as pdf:

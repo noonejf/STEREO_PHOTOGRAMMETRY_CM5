@@ -585,6 +585,26 @@ prints on the sheet what the board has to measure once printed. The ruler is
 the board itself rather than a separate bar, because 259 mm shows a 1% scale
 error as 2.6 mm where 100 mm would show 1.0 mm.
 
+**Sizing the PDF to fit does not stop a printer that always scales.** Two
+prints on Jose's printer, at nominal 38.608 and 37.0 mm, both came back at
+0.958 of nominal, agreeing to 0.10%. A factor independent of the content
+size is "fit to printable area", which shrinks the sheet whether or not it
+had to; the implied printable area is 201 x 284 mm. So the margin check in
+`tablero_charuco_pdf.py` warns instead of aborting, because the way out is
+to ask for a **bigger** board on purpose and let the shrink land it where
+you want (`escala_tablero.py --objetivo`), which the old hard error made
+impossible.
+
+**Whatever comes out of the printer, the measurement governs.**
+`tools/escala_tablero.py` turns the measured width and height into
+`charuco_square_size_mm` by least squares, weighting each axis by its number
+of squares, and `--aplicar` writes it to `config/camera_settings.json`.
+Measure the whole board, never one square: the same +-0.5 mm of ruler is
+0.20% of scale over 7 squares and 1.41% over one, which on an 18 m tether is
+36 mm against 254 mm. It also flags a width/height disagreement above 0.3%,
+because ChArUco assumes square squares and an anisotropic print is an error
+no calibration parameter can absorb.
+
 Calibration captures at **full resolution (4056x3040) with an explicit
 `--mode`** (`config/camera_config.py`, `get_libcamera_cmd`). This matters:
 `fx = f/pixel_size`, so calibrating at one resolution and capturing at another
