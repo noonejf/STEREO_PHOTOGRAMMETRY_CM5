@@ -1,0 +1,38 @@
+{
+    "capture_name": "stereo_20261211_121032",
+    "timestamp": "2026-12-11T12:10:36.203217",
+    "left_camera": {
+        "id": 0,
+        "file": "data/captures/stereo_20261211_121032/left.jpg",
+        "resolution": [
+            3040,
+            4056,
+            3
+        ],
+        "size_bytes": 1363308,
+        "capture_time": 3.454350233078003
+    },
+    "right_camera": {
+        "id": 1,
+        "file": "data/captures/stereo_20261211_121032/right.jpg",
+        "resolution": [
+            3040,
+            4056,
+            3
+        ],
+        "size_bytes": 1305627,
+        "capture_time": 3.434624433517456
+    },
+    "synchronization": {
+        "time_difference_ms": 10.697126388549805,
+        "quality": "EXCELENTE",
+        "acceptable": true
+    },
+    "camera_config": {
+        "baseline_mm": 100.0,
+        "capture_resolution_used": [
+            4056,
+            3040
+        ]
+    }
+}
