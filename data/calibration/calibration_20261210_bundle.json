@@ -1,0 +1,476 @@
+{
+    "left_camera_matrix": [
+        [
+            8090.867473185282,
+            0.0,
+            1805.9726801106865
+        ],
+        [
+            0.0,
+            8090.238678164131,
+            1705.9653962411646
+        ],
+        [
+            0.0,
+            0.0,
+            1.0
+        ]
+    ],
+    "left_distortion": [
+        [
+            -0.14884197670219465,
+            -0.05555781103061626,
+            0.0009673497844915992,
+            -0.0005580405349112947,
+            0.0
+        ]
+    ],
+    "right_camera_matrix": [
+        [
+            8051.501761277778,
+            0.0,
+            1797.7010667367315
+        ],
+        [
+            0.0,
+            8053.997463946518,
+            1580.8978568008724
+        ],
+        [
+            0.0,
+            0.0,
+            1.0
+        ]
+    ],
+    "right_distortion": [
+        [
+            -0.16313532728743554,
+            0.07852680119656762,
+            -0.0014888101992193007,
+            -0.0010108539318847752,
+            0.0
+        ]
+    ],
+    "rotation_matrix": [
+        [
+            0.9998775190897566,
+            -0.005783119659338569,
+            -0.014543120226389136
+        ],
+        [
+            0.00596209015234291,
+            0.9999066622281769,
+            0.012293100207913292
+        ],
+        [
+            0.014470670334465256,
+            -0.0123783019316962,
+            0.9998186722307996
+        ]
+    ],
+    "translation_vector": [
+        [
+            -137.81344648853565
+        ],
+        [
+            -0.01080443588344641
+        ],
+        [
+            -0.009925219038529264
+        ]
+    ],
+    "essential_matrix": [
+        [
+            -9.717237912975817e-05,
+            0.010058033210266304,
+            -0.010680465026964066
+        ],
+        [
+            1.9843289484034006,
+            -1.7058390521534068,
+            137.78860142737182
+        ],
+        [
+            -0.8108530796234302,
+            -137.8006457718587,
+            -1.6943116378914962
+        ]
+    ],
+    "fundamental_matrix": [
+        [
+            -2.883363577088852e-12,
+            2.9847185906307963e-10,
+            -3.068115909197383e-06
+        ],
+        [
+            5.886208534164097e-08,
+            -5.060504107605263e-08,
+            0.03304973477355848
+        ],
+        [
+            -0.00028677028505440325,
+            -0.0328449807347377,
+            1.0
+        ]
+    ],
+    "calibration_date": "2026-12-10T20:56:31.351398",
+    "calibration_error": 1.211502482258414,
+    "is_calibrated": true,
+    "success": true,
+    "rectification_left": [
+        [
+            0.9998790230123519,
+            -0.005705619424124581,
+            -0.014470150201414112
+        ],
+        [
+            0.005794771656851014,
+            0.9999644415314388,
+            0.006126687046240013
+        ],
+        [
+            0.014434679120416523,
+            -0.0062097970743544475,
+            0.999876531607271
+        ]
+    ],
+    "rectification_right": [
+        [
+            0.9999999943334135,
+            7.83989958641052e-05,
+            7.201923493533637e-05
+        ],
+        [
+            -7.795325881720548e-05,
+            0.9999809720073963,
+            -0.006168431440177025
+        ],
+        [
+            -7.250146338484958e-05,
+            0.0061684257910889955,
+            0.9999809724523749
+        ]
+    ],
+    "projection_left": [
+        [
+            8281.475020259046,
+            0.0,
+            1853.122299194336,
+            0.0
+        ],
+        [
+            0.0,
+            8281.475020259046,
+            1645.932373046875,
+            0.0
+        ],
+        [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+        ]
+    ],
+    "projection_right": [
+        [
+            8281.475020259046,
+            0.0,
+            1853.122299194336,
+            -1141.2986210178817
+        ],
+        [
+            0.0,
+            8281.475020259046,
+            1645.932373046875,
+            0.0
+        ],
+        [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+        ]
+    ],
+    "disparity_to_depth_matrix": [
+        [
+            1.0,
+            0.0,
+            0.0,
+            -1853.122299194336
+        ],
+        [
+            0.0,
+            1.0,
+            0.0,
+            -1645.932373046875
+        ],
+        [
+            0.0,
+            0.0,
+            0.0,
+            8281.475020259046
+        ],
+        [
+            0.0,
+            0.0,
+            7.256185951467379,
+            -0.0
+        ]
+    ],
+    "roi_left": [
+        0,
+        0,
+        4055,
+        3040
+    ],
+    "roi_right": [
+        0,
+        0,
+        4056,
+        3040
+    ],
+    "baseline_meters": 0.13781344726946745,
+    "tvecs_left": [],
+    "tvecs_right": [],
+    "average_distance_meters": 1.324696475650544,
+    "images_used": 49,
+    "valid_image_pairs": [
+        [
+            "data/calibration/calibration_20261210_182933/left_000.jpg",
+            "data/calibration/calibration_20261210_182933/right_000.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_182933/left_001.jpg",
+            "data/calibration/calibration_20261210_182933/right_001.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_184045/left_000.jpg",
+            "data/calibration/calibration_20261210_184045/right_000.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_184045/left_002.jpg",
+            "data/calibration/calibration_20261210_184045/right_002.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_184045/left_003.jpg",
+            "data/calibration/calibration_20261210_184045/right_003.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_184045/left_004.jpg",
+            "data/calibration/calibration_20261210_184045/right_004.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_184045/left_005.jpg",
+            "data/calibration/calibration_20261210_184045/right_005.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_184045/left_006.jpg",
+            "data/calibration/calibration_20261210_184045/right_006.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_184045/left_007.jpg",
+            "data/calibration/calibration_20261210_184045/right_007.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_184045/left_008.jpg",
+            "data/calibration/calibration_20261210_184045/right_008.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_184045/left_010.jpg",
+            "data/calibration/calibration_20261210_184045/right_010.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_191739/left_000.jpg",
+            "data/calibration/calibration_20261210_191739/right_000.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_191739/left_001.jpg",
+            "data/calibration/calibration_20261210_191739/right_001.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_191739/left_002.jpg",
+            "data/calibration/calibration_20261210_191739/right_002.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_191739/left_007.jpg",
+            "data/calibration/calibration_20261210_191739/right_007.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_191739/left_008.jpg",
+            "data/calibration/calibration_20261210_191739/right_008.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_191739/left_009.jpg",
+            "data/calibration/calibration_20261210_191739/right_009.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_191739/left_010.jpg",
+            "data/calibration/calibration_20261210_191739/right_010.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_191739/left_011.jpg",
+            "data/calibration/calibration_20261210_191739/right_011.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_191739/left_013.jpg",
+            "data/calibration/calibration_20261210_191739/right_013.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_000.jpg",
+            "data/calibration/calibration_20261210_192401/right_000.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_001.jpg",
+            "data/calibration/calibration_20261210_192401/right_001.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_002.jpg",
+            "data/calibration/calibration_20261210_192401/right_002.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_003.jpg",
+            "data/calibration/calibration_20261210_192401/right_003.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_004.jpg",
+            "data/calibration/calibration_20261210_192401/right_004.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_005.jpg",
+            "data/calibration/calibration_20261210_192401/right_005.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_006.jpg",
+            "data/calibration/calibration_20261210_192401/right_006.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_007.jpg",
+            "data/calibration/calibration_20261210_192401/right_007.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_008.jpg",
+            "data/calibration/calibration_20261210_192401/right_008.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_009.jpg",
+            "data/calibration/calibration_20261210_192401/right_009.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_010.jpg",
+            "data/calibration/calibration_20261210_192401/right_010.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_011.jpg",
+            "data/calibration/calibration_20261210_192401/right_011.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_012.jpg",
+            "data/calibration/calibration_20261210_192401/right_012.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_013.jpg",
+            "data/calibration/calibration_20261210_192401/right_013.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_014.jpg",
+            "data/calibration/calibration_20261210_192401/right_014.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_015.jpg",
+            "data/calibration/calibration_20261210_192401/right_015.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_016.jpg",
+            "data/calibration/calibration_20261210_192401/right_016.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_017.jpg",
+            "data/calibration/calibration_20261210_192401/right_017.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_018.jpg",
+            "data/calibration/calibration_20261210_192401/right_018.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_019.jpg",
+            "data/calibration/calibration_20261210_192401/right_019.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_020.jpg",
+            "data/calibration/calibration_20261210_192401/right_020.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_021.jpg",
+            "data/calibration/calibration_20261210_192401/right_021.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_022.jpg",
+            "data/calibration/calibration_20261210_192401/right_022.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_023.jpg",
+            "data/calibration/calibration_20261210_192401/right_023.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_024.jpg",
+            "data/calibration/calibration_20261210_192401/right_024.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_026.jpg",
+            "data/calibration/calibration_20261210_192401/right_026.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_027.jpg",
+            "data/calibration/calibration_20261210_192401/right_027.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_028.jpg",
+            "data/calibration/calibration_20261210_192401/right_028.jpg"
+        ],
+        [
+            "data/calibration/calibration_20261210_192401/left_029.jpg",
+            "data/calibration/calibration_20261210_192401/right_029.jpg"
+        ]
+    ],
+    "quality_reports": [],
+    "image_shape": [
+        4056,
+        3040
+    ],
+    "is_good_quality": false,
+    "quality_issues": [
+        "Reprojection error 1.21 px, above the 1.0 px the app asks for: the printed board is not flat (about 2 mm) and flexes in the hand",
+        "Board scale from a ruler, not a caliper: 0.3 % of scale uncertainty",
+        "fx implies a 12.5 mm lens, not the 8 mm on record: confirm which lens is fitted"
+    ],
+    "quality_metrics": {
+        "reprojection_error": 1.211502482258414,
+        "baseline_meters": 0.13781344726946745,
+        "epipolar_rms_px": 1.0544782361230898,
+        "cv_left_to_right_median_px": 1.5,
+        "cv_epipolar_median_px": 0.67,
+        "sigma_fx_left": 18.46367092416551,
+        "sigma_fx_right": 18.696585659466532,
+        "sigma_cx_left": 30.186777186351087,
+        "sigma_cy_left": 20.651065549184064,
+        "fx_spread_across_models_px": [
+            8077,
+            8215
+        ]
+    },
+    "source": "offline_bundle_adjustment",
+    "method": {
+        "model": "k1 + tangential, principal point free, board shape released (24 corners), per-view board bend, pairs rejected by reprojection and epipolar error",
+        "sessions": [
+            "calibration_20261210_182933",
+            "calibration_20261210_184045",
+            "calibration_20261210_191739",
+            "calibration_20261210_192401"
+        ],
+        "pairs_available": 61,
+        "square_x_mm": 35.59313294361791,
+        "square_y_mm": 35.333842032502716,
+        "board_width_mm_measured": 177.6,
+        "board_height_mm_measured": 247.6
+    }
+}
