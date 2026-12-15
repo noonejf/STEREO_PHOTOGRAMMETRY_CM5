@@ -100,8 +100,16 @@ class ProcessingWorkerThread(QThread):
 
                 self.progress_update.emit(30, "Calculating disparity from geometric paths...")
                 image_shape = left_rect.shape[:2]
+                # Los caminos vienen trazados sobre las fotos crudas. Hay que
+                # llevarlos a coordenadas rectificadas antes de restar
+                # columnas: la Q con la que se triangula solo vale ahi.
+                # Ver StereoProcessor.rectify_path.
+                path_left_rect = [tuple(p) for p in processor.rectify_path(
+                    self.wire_paths['left'], "left", left_img.shape[:2])]
+                path_right_rect = [tuple(p) for p in processor.rectify_path(
+                    self.wire_paths['right'], "right", right_img.shape[:2])]
                 disparity_result = processor.compute_disparity_from_wire_paths(
-                    self.wire_paths['left'], self.wire_paths['right'],
+                    path_left_rect, path_right_rect,
                     image_shape, save_debug=True,
                 )
                 if not disparity_result['success']:

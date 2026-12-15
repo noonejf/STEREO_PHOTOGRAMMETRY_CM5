@@ -479,6 +479,45 @@ class StereoProcessor:
 
         return left_rectified, right_rectified
     
+    def rectify_path(self, path, side: str,
+                     image_shape_hw: Tuple[int, int]) -> np.ndarray:
+        """Llevar un camino trazado sobre la imagen CRUDA a coordenadas
+        rectificadas, que son las unicas en las que valen Q y la regla
+        "misma fila, mismo punto".
+
+        La mascara, los extremos y el trazo se calculan sobre la foto tal
+        como sale de la camara. El emparejado resta columnas y la
+        triangulacion usa la Q de ``stereoRectify``, asi que los dos caminos
+        tienen que pasar por aqui antes. Sin este paso la disparidad lleva
+        dentro la rotacion relativa de las camaras, la distorsion y la
+        diferencia de puntos principales: con la calibracion del 10 de
+        diciembre de 2026 son decenas de pixeles de columna y unos 80 de
+        fila en la derecha. No se noto antes porque con la calibracion de
+        Blender (R identidad, sin distorsion) rectificar no mueve nada.
+
+        Args:
+            path: puntos (x, y) en la imagen cruda de esa camara.
+            side: "left" o "right".
+            image_shape_hw: (alto, ancho) de esa imagen.
+
+        Returns:
+            Array (N, 2) en la imagen rectificada.
+        """
+        pts = np.asarray(path, dtype=np.float64).reshape(-1, 2)
+        if len(pts) == 0:
+            return pts
+        rect = self._get_rectification_for_shape(image_shape_hw)
+        if side == "left":
+            K, D, Rr, P = (rect['left_camera_matrix'], rect['left_distortion'],
+                           rect['R1'], rect['P1'])
+        elif side == "right":
+            K, D, Rr, P = (rect['right_camera_matrix'], rect['right_distortion'],
+                           rect['R2'], rect['P2'])
+        else:
+            raise ValueError(f"side debe ser 'left' o 'right', no {side!r}")
+        return cv2.undistortPoints(pts.reshape(-1, 1, 2), K, D,
+                                   R=Rr, P=P).reshape(-1, 2)
+
     def compute_disparity(self, left_img: np.ndarray, right_img: np.ndarray,
                          algorithm: str = "SGBM", use_wls_filter: bool = True,
                          use_object_mask: bool = False, use_edge_enhancement: bool = False,
@@ -1556,8 +1595,11 @@ class StereoProcessor:
             X = (x_left - cx) * Z / focal_length
             Y = (y_left - cy) * Z / focal_length
 
-            # Filtrar puntos con profundidad razonable (0.1m a 10m)
-            if 0.1 < Z < 10.0:
+            # Mismo rango que compute_wire_metrics (0.05 a 50 m). Aqui decia
+            # 0.1 a 10 m: la nube exportada perdia en silencio todo lo que
+            # pasara de 10 m mientras el largo si lo contaba, y el cable del
+            # experimento TV2 mide 18.
+            if 0.05 < Z < 50.0:
                 points_3d.append([X, Y, Z])
 
                 # Extraer color de la imagen

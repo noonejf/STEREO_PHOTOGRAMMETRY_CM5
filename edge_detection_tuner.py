@@ -816,7 +816,23 @@ class EdgeDetectionTuner(QDialog):
             pred = mask_features.predict_mask(clf, img_small, md) * 255
 
             h_orig, w_orig = img.shape[:2]
-            return cv2.resize(pred, (w_orig, h_orig), interpolation=cv2.INTER_NEAREST)
+            mask = cv2.resize(pred, (w_orig, h_orig), interpolation=cv2.INTER_NEAREST)
+
+            # La misma limpieza por componentes que ya tenia el metodo
+            # clasico, con la misma casilla y el mismo umbral. La mascara
+            # del modelo salia sin ella, y en las capturas reales de TV2 del
+            # 11 de diciembre de 2026 eso son 164 a 236 piezas por imagen
+            # (tripodes, postes, juntas del piso): el detector de extremos
+            # tardaba 46 a 78 s eligiendo entre 200 candidatos y el trazador
+            # de grafo se rechazaba solo, porque su cobertura se mide contra
+            # toda la mascara. Con la limpieza quedan 2 a 5 piezas, 5 a 8 s,
+            # y el grafo se acepta en 12 de 14 imagenes en vez de 2.
+            # La casilla se lee al aplicar el modelo: cambiarla despues
+            # vuelve al metodo clasico, como cualquier otro parametro suyo.
+            if self.cleanup_enable.isChecked():
+                mask = self.apply_intelligent_cleanup(
+                    np.ascontiguousarray(mask, dtype=np.uint8))
+            return mask
         except Exception as e:
             print(f"ERROR en inferencia IA: {e}")
             return None

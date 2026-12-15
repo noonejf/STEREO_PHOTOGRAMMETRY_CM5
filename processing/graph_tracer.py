@@ -1073,14 +1073,20 @@ def _repair_gaps(pts, mask, wire_radius):
     limit = max(8.0, 3.0 * wire_radius)
     out = [pts[0]]
     repaired = 0
-    for prev, cur in zip(pts[:-1], pts[1:]):
+    for i, (prev, cur) in enumerate(zip(pts[:-1], pts[1:]), start=1):
         d = float(np.hypot(cur[0] - prev[0], cur[1] - prev[1]))
         if d > limit:
             link = _link_on_mask(mask, (int(prev[0]), int(prev[1])),
                                  (int(cur[0]), int(cur[1])),
                                  max(40.0, 12.0 * wire_radius))
             if link is None:
-                tail = _repair_gaps(pts[pts.index(cur):], mask, wire_radius)[0]
+                # Por indice y no con pts.index(cur): la ruta es un paseo y
+                # repite pixeles, asi que index() devuelve la PRIMERA vez que
+                # aparece cur. Si esa vez es anterior al hueco, la cola vuelve
+                # a contener el hueco y la recursion no termina. Visto en una
+                # captura real de TV2 (stereo_20261211_160227_0015, izquierda):
+                # RecursionError, y el trazador de grafo caia al DFS.
+                tail = _repair_gaps(pts[i:], mask, wire_radius)[0]
                 return (out, repaired) if len(out) >= len(tail) else (tail, repaired)
             out.extend(link)
             repaired += 1
