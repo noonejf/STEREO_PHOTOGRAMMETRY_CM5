@@ -140,6 +140,19 @@ orients the right path against the left over the whole resampled curve, logs
 the margin, and warns below 1.15x; the decision lands in the result as
 `right_path_flipped` and `orientation_margin`.
 
+**The paths are traced on the raw photos and must be rectified before
+step 5.** Mask, endpoints and trace all run on the image as the camera
+wrote it; the matcher subtracts columns and the triangulation uses the Q of
+`stereoRectify`, which only holds in rectified coordinates.
+`StereoProcessor.rectify_path` does the conversion and the Processing worker
+calls it on both paths. Until 15 December 2026 it did not, and nothing
+showed it because with the Blender calibration (identity rotation, no
+distortion) rectifying moves nothing. With a real calibration it moved the
+columns 65 px one way in the left image and 61 px the other way in the
+right: on a real TV2 pair the cable came out 7.0 m long, against 38.0 m
+with rectified paths and 39.7 m by row matching. Any new caller of
+`compute_disparity_from_wire_paths` owes it rectified paths.
+
 Triangulation is written out by hand (`processing/wire_metrics.py:95`), not via
 `cv2.triangulatePoints` or `cv2.reprojectImageTo3D`, neither of which is used
 anywhere in the repo.
@@ -542,6 +555,20 @@ shape, all from the official Raspberry Pi camera documentation:
   re-decide mid-run and the pair stops being comparable, so the dialog warns
   and offers `--shutter`, `--gain` and `--awbgains`.
 
+**A burst frame and a single photo do not share a geometry, and the
+calibration is made of single photos.** Measured on 11 December 2026 by
+matching background features between a still and burst frames from the same
+camera, same tripod, 38 s apart: the burst is the still scaled by **0.7102**
+about the image centre (0.7102 left, 0.7107 right, centre moves 0.3 px), so
+one of the two paths is reading a centred 2880x2160 of the sensor despite
+the identical `--mode`. Which one, and why, has to be read on the Pi from
+the mode and crop each command reports. Until then a calibration applies
+only to frames taken the way its board photos were taken: with the 10
+December calibration as written, a burst puts the far wall of the studio
+beyond infinity and the 18 m cord at 42 to 49 m; with the camera matrix
+rescaled by 0.7102 the same pairs give 12 to 17 m, against 15.8 m from the
+single photo taken a minute earlier.
+
 A burst writes **one folder per pair**, `stereo_<ts>_0001/left.jpg`, which
 is the same shape a single capture already has, so nothing downstream
 changed.
@@ -683,6 +710,20 @@ rejected it saying the tilt was outside the useful range, which it is not. A
 hand-held board sweeps through every angle, so a gap discards good views.
 
 The legacy countdown flow is still present behind `Legacy flow (countdown)`.
+
+**Calibrating from a burst** is `tools/elegir_rafaga_calibracion.py`: it walks
+a long burst taken with the board, drops every pair whose corners moved more
+than 2 px against the pair before **and** the pair after (rolling shutter
+skews a moving board, it does not only blur it), keeps the sharpest pair of
+each stop, and spreads the final N by farthest-point sampling over tilt,
+position, spin and distance. It writes a session folder and calibrates
+nothing. The reason to prefer it over stills is the geometry mismatch
+described under burst mode. Tested only on a fake burst built by repeating
+the 10 December stills; no real board burst exists yet.
+
+`Documentation/LINKU_Experiment_TV2/Registro_20261211/` is the field record
+of the 11 December session: the notebook pages, their transcription as CSV
+(lux every metre along the cord, fixture positions) and 29 reduced photos.
 
 ## Things that will trip you up
 
