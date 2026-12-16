@@ -740,6 +740,19 @@ renders use a **150 mm baseline** while the calibration in use says 137.8 mm
 and nobody has put a ruler on the prototype, so triangulate those renders
 with 150 and do not compare their disparities with the real pairs.
 
+**In that scene the fixtures point square at the cord and the five flags
+are equal, and neither is fitted.** Jose corrected both on 16 December 2026
+against the exterior render, and photo 153 of the record shows it. The
+first version fitted an aim offset along the cord per fixture, which
+rotated them up to 13 degrees in plan and bought a lux RMS of 362 lx with
+a montage that never existed; with the aim square it is 852 lx, and the
+dark last 2 m and the peaks sitting 1 m camera-side of each fixture are
+not reproduced. Do not free the aim again to recover the fit. The flags
+cut the lower part of the beam, so the light on the cord is decided by the
+flag's upper edge against the lamp, which nobody measured.
+`--modo fotos` renders the scene from where four record photos were taken,
+into `como_las_fotos/`, which is how to check a change to the montage.
+
 **Stereo depth from that session is right at the frame centre and wrong
 towards the edges** (far post 19.7 m at centre against 19.9 by tape, 15.5 m
 at the left edge, 29.2 m at the right), because the calibration stills saw
