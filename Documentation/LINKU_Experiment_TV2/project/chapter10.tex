@@ -1,69 +1,531 @@
 \chapter{Results}
 \label{chap:results}
 
-\textbf{This chapter is empty. No result exists yet.}
+The session was run in studio TV2 on 11 December 2026. This chapter reports
+it against the criteria registered in Chapter \ref{chap:criteria}, which were
+not changed. The verdict is stated first, as that chapter requires.
 
-At the time of this revision the repository contains no capture from the TV2
-session. The most recent non-simulated stereo pairs in
-\texttt{data/captures/} date from February 2026, and the most recent
-simulated ones from September 2026. The record sheet of the pre-session
-parameter artifact has not been filled in.
+\textbf{Verdict: fail.} Criterion group A1 is not met, and the registered
+definition makes that sufficient: without a calibration that meets A1, a
+length in metres cannot be certified. A2 is not met either. A3 is met on
+A3.3, A3.4, A3.6 and A3.7 and not met on A3.1; A3.5 could not be evaluated
+as registered. A4 is partly met.
 
-Nothing in this chapter should be written before the session. What follows is
-the structure to fill, so that the writing afterwards is transcription rather
-than reconstruction.
+A fail under these definitions does not mean the session produced nothing.
+It produced the first measured plan of the montage, the first illuminance
+profile along a 20~m cord, 484 stereo pairs at full resolution, an
+independent check of the cameras' angular scale to 0.1\%, one complete run
+of the pipeline with an exported cloud, and a specific list of what stopped
+each criterion. Those are reported below with the same weight as the
+failures.
+
+Every number in this chapter carries one of three origins. \emph{Noted}
+means written in the session notebook on the day. \emph{Derived} means
+computed afterwards from the captures or from the photographs of the set.
+\emph{Not measured} means exactly that, with the reason. The notebook pages,
+their transcription and 29 photographs of the set are versioned in
+\texttt{Registro\_20261211/} beside this document.
 
 \section{Session record}
 
-Transcribe Table \ref{tab:record} here, completed. Every \emph{not measured}
-entry keeps its reason.
+\begin{longtable}{@{}p{0.40\textwidth} p{0.55\textwidth}@{}}
+\caption[Session record, completed]{The record sheet of Table
+\ref{tab:record}, completed.}
+\label{tab:record-filled} \\
+\toprule
+\textbf{Datum} & \textbf{Value} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Datum} & \textbf{Value} \\
+\midrule
+\endhead
+\multicolumn{2}{@{}l}{\textit{Venue and date}} \\
+Room and date & Studio TV2, PUCP Faculty of Communications, 11 December 2026.
+  Experimental captures stamped 15:30 to 16:10 by the Raspberry Pi clock \\
+People present & Not recorded in the notebook \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{Fixture}} \\
+Make, model, modifier, count & Five fixtures in one row: Aputure LS 1200d Pro
+  and Aputure STORM 1200x, with black flags. Diffuser frames were tried and
+  removed (noted, and photographed) \\
+Ballast mode, dimming, PWM & Not measured: the ballast displays in the
+  photographs do not show the output level, and nobody wrote it down \\
+Warm-up time & Not measured \\
+Position & One row parallel to the cord, 5.54~m to its right, at 1.10, 5.10,
+  8.75, 12.25 and 16.95~m from the cameras (noted). Height of the lamp
+  centres 3.35~m (derived, Section \ref{sec:res-height}) \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{Photometry}} \\
+Instrument & Sekonic L-858D-U in lux mode, lumisphere retracted. The
+  notebook records that the extended lumisphere read about 400~lx less \\
+Illuminance at the tether & 1100 to 4500~lx between 1 and 17~m, mean
+  2494~lx; 50~lx at 18~m and 5~lx at 19~m (noted, one reading per metre) \\
+Uniformity grid & One line along the cord, 1~m spacing, at about 1.4~m
+  height. No transverse or vertical grid \\
+Colour temperature & Fixtures set to 5600~K. Not measured \\
+CRI, TLCI, penumbra width, stability, flicker & Not measured: the session
+  time went to the montage and the captures \\
+Stray-light check & Not run as a test. A white strip of the left wall was
+  covered with black cloth after it showed in the preview (noted) \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{Geometry of the scene}} \\
+Tether & Dyneema cord, 1.5~mm, pink (noted). Diameter not measured with a
+  caliper \\
+Tether length & 19.9~m from the cameras to the far post, by tape along the
+  taut cord (noted) \\
+Attachment points & Near end tied to the camera rig, far end to a movable
+  post \\
+Approach angle & The taut cord leaves along the optical axis: 0.6\textdegree{}
+  left of it at the far post (derived) \\
+Nearest and farthest point & 0.3~m and 19.9~m \\
+Room & Left wall 5.36~m from the cord; fixture row 10.9~m from the left wall
+  (noted) \\
+Far-post positions & Taut on the line; then moved 1.5~m to the left; then
+  4.27~m to the left and 4.27~m to the right of the centre, counted as 14
+  floor tiles of 30.5~cm (noted) \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{Optics and cameras}} \\
+Lens and aperture & Arducam C1508ZM04 8~mm. Aperture not recorded \\
+Focus distance & Not recorded \\
+Rings locked and marked; marks unmoved & Not recorded. The focus may have
+  been touched after the calibration of 10 December \\
+Exposure, gain, white balance & Automatic, per camera, not logged. The
+  burst frames carry no metadata \\
+Capture resolution & $4056 \times 3040$ files in both capture paths; the two
+  paths do not cover the same field (Section \ref{sec:res-calib}) \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{Calibration}} \\
+Calibration in use & Offline bundle adjustment of 49 still pairs taken on
+  10 December, in \texttt{data/calibration/calibration\_data.json} \\
+Accepted views per tilt bin & Not reported: the guided tool did not produce
+  this calibration \\
+Relative standard deviation of $f_x$ & 0.23\% left, 0.23\% right \\
+Principal point offset & 222~px, 5.5\% of the width (left); 230~px, 5.7\%
+  (right) \\
+Reprojection RMS, for the record only & 1.21~px \\
+Session reported complete by the tool & No \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textit{Captures}} \\
+Sets obtained & S1, S2 and S5. S3, S4, S6 and S8 were not captured. Four
+  stills show a hand-held loop that may serve as S7 and were not analysed \\
+Total stereo pairs & 484, in 29 runs: 14 single stills, 14 bursts of 30 pairs and
+  one of 50 \\
+Inter-camera delay & Not measured: the burst path does not report it \\
+What went wrong & The last 2~m of the cord were outside the light. The near
+  end of the cord is outside the frame in every pair. Stills and bursts
+  turned out not to share a field of view \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{Images/tv2_planta_medida_en.png}
+\caption[The montage as measured]{The montage as measured, in plan. Distances
+are the notebook's; the four far-post positions are the ones recovered from
+the bursts in Section \ref{sec:res-shift}.}
+\label{fig:res-plan}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\textwidth]{Images/tv2_set_elevated.jpg}
+\caption{Cameras, cord and the fixture row.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\textwidth]{Images/tv2_set_flags.jpg}
+\caption{The row with its black flags.}
+\end{subfigure}
+\caption[The set on the day]{The set on 11 December. The floor is glossy and
+returns part of each beam, which matters for criterion A2.2.}
+\label{fig:res-set}
+\end{figure}
+
+\subsection{Height of the fixtures}
+\label{sec:res-height}
+
+The height was not measured on the day. It was recovered from the captures.
+A plane fitted to the floor in the stereo data puts the lenses 1.37~m above
+it, with the rig pitched 0.7 to 0.8\textdegree. The fifth fixture appears at
+an elevation of 6.3 to 6.4\textdegree{} and an azimuth of 16.6 to
+17.8\textdegree, against 18.1\textdegree{} predicted by the noted plan. At
+the plan distance of 17.83~m that elevation gives a lamp centre at 3.34 to
+3.37~m. The result depends on the plan distance and not on stereo depth:
+taking that distance anywhere from 17.0 to 18.5~m moves the height between
+3.24 and 3.44~m.
 
 \section{Calibration outcome}
+\label{sec:res-calib}
 
-Report against Table \ref{tab:crit-calib}: the accepted view count per tilt
-bin, the relative standard deviations of $f_x$ and $f_y$, the standard
-deviation of each distortion coefficient against its own magnitude, the
-principal point offset, and whether the tool reported the session complete.
+\begin{table}[htbp]
+\centering
+\caption[Calibration criteria, outcome]{Outcome against Table
+\ref{tab:crit-calib}.}
+\label{tab:res-calib}
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+\textbf{Id} & \textbf{Value achieved} & \textbf{Outcome} \\
+\midrule
+A1.1 & No per-bin count exists for the calibration in use & Not shown \\
+A1.2 & $\sigma_{f_x}/f_x = 18.5/8091 = 0.23\%$ left, $18.7/8052 = 0.23\%$
+       right. $f_y$ deviation not stored & Met on $f_x$ \\
+A1.3 & Distortion deviations not stored; $k_3$ fixed at zero & Not evaluated \\
+A1.4 & 5.5\% left, 5.7\% right & Not met \\
+A1.5 & Files are $4056 \times 3040$, but the stills cover only the central
+       71\% of the field the bursts cover & Not met in substance \\
+A1.6 & Calibrated the day before, on the same support; rings not marked &
+       Not shown \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-Report the reprojection RMS as well, but report it \emph{after} the
-uncertainties and label it as the training residual it is. If A1.2 was not
-met, state the value achieved and carry the implied scale error forward into
-every length quoted in this chapter.
+The formal uncertainty of $f_x$ meets A1.2, and that figure should not be
+read alone. Across the distortion models tried in the same adjustment $f_x$
+ranges from 8077 to 8215~px, a spread of 1.7\%, seven times the formal
+deviation. The reprojection RMS of 1.21~px is the training residual and is
+quoted for the record only.
+
+\subsection{Stills and bursts do not share a geometry}
+
+This is the finding of the session that most affects every other number.
+The calibration was made of stills, taken with \texttt{libcamera-jpeg}. Most
+experimental captures are bursts, taken with \texttt{rpicam-vid}. Both write
+$4056 \times 3040$ files. Matching background features between a still and
+burst frames from the same camera on the same tripod, 38~s apart, shows that
+the burst is the still scaled by 0.7102 about the image centre (0.7102 left,
+0.7107 right, the centre moving 0.3~px). The still therefore shows the
+central 71\% of what the burst shows, interpolated up to the same file size.
+A centred $2880 \times 2160$ window is the 4:3 centre of the sensor's
+$2028 \times 1080$ mode, which suggests one path selects a cropped sensor
+mode despite the identical request. Which one, and why, has to be read on
+the Raspberry Pi from the mode each command reports; it has not been.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Images/tv2_foto_vs_rafaga_en.png}
+\caption[A still and a burst frame of the same scene]{The same camera, the
+same tripod, 38~s apart. The still covers the central 71\% of the burst
+frame.}
+\label{fig:res-still-burst}
+\end{figure}
+
+The consequence is direct. The focal length of the calibration, 8091~px, is
+that of the stills. Applied unchanged to a burst it places the far wall
+beyond infinity and the cord at 42 to 49~m. Rescaled by 0.7102 about the
+image centre it becomes 5746~px, which with the 1.55~\textmu m pixel is
+8.9~mm and agrees with the 8~mm lens on record; the unscaled 8091~px would be
+12.5~mm, which is the anomaly the calibration file itself had flagged. All
+burst results below use the rescaled matrix.
+
+\subsection{An independent check of the angular scale}
+\label{sec:res-shift}
+
+The notebook records three sideways moves of the far post. They give the one
+check in this session against something measured with a tape that does not
+pass through stereo depth. The tip of the post was located by hand in both
+images of one pair per position, converted to an azimuth with the rescaled
+matrix, and projected to the 19.9~m of the tape.
+
+\begin{table}[htbp]
+\centering
+\caption[Far-post displacements]{Far-post positions from the bursts against
+the notebook. The centre line, at $x = +0.145$~m, is the midpoint of the two
+far positions and is the only fitted quantity.}
+\label{tab:res-shift}
+\begin{tabular}{@{}l l r r r@{}}
+\toprule
+\textbf{Burst} & \textbf{Position} & \textbf{Azimuth (\textdegree)} &
+\textbf{From centre (m)} & \textbf{Noted (m)} \\
+\midrule
+153215 & taut & $-0.60$ & $-0.43$ & --- \\
+160227 & left, near & $-3.68$ & $-1.50$ & $-1.50$ \\
+160632 & left, far & $-11.49$ & $-4.27$ & $-4.27$ \\
+161002 & right, far & $12.69$ & $+4.27$ & $+4.27$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two far positions are 8.53~m apart in the images against 8.54~m noted, a
+difference of 0.1\%. Because the centre line was fitted to those two, the
+real test is the third position, which was not used: it lands at 1.50~m
+against 1.5~m noted. The check assumes the post moved sideways at a constant
+19.9~m. It confirms the rescaled focal length and the 0.7102 factor at the
+level the tile count allows, about one tile in fourteen. It says nothing
+about the baseline or about depth.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Images/tv2_corrimientos_en.png}
+\caption[The four far-post positions]{The far post in the four positions, and
+the lateral position recovered from each.}
+\label{fig:res-shift}
+\end{figure}
+
+\subsection{Depth is right at the centre and wrong away from it}
+
+Stereo depth of the same four post tips, with nothing corrected, is 19.7~m at
+the centre of the frame against 19.9~m by tape, a difference of 1\%. At the
+left edge the same post, still about 20~m away, reads 15.5~m; at the right
+edge it reads 29.2~m. The fifth fixture, 17.8~m away by the plan and near the
+right edge, reads 24 to 25~m. The error is therefore a function of position
+in the frame and not a constant. The cause follows from the previous
+subsection: the calibration stills covered only the central 71\% of the burst
+field, so the distortion model is extrapolated over the outer part of every
+burst frame.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{Images/tv2_profundidad_campo_en.png}
+\caption[Stereo depth across the field]{Stereo depth of objects whose distance
+is known, against their position across the frame.}
+\label{fig:res-depth}
+\end{figure}
+
+Direction is reliable over the whole frame and depth only near its centre.
+That is why Table \ref{tab:res-shift} validates azimuth and makes no claim
+about range.
 
 \section{Illumination outcome}
 
-Report against Table \ref{tab:crit-light}, one row per criterion, with the
-measured value and pass or fail. Where a criterion failed, state what was
-tried.
+\begin{table}[htbp]
+\centering
+\caption[Illumination criteria, outcome]{Outcome against Table
+\ref{tab:crit-light}.}
+\label{tab:res-light}
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+\textbf{Id} & \textbf{Value achieved} & \textbf{Outcome} \\
+\midrule
+A2.1 & No fixture-off exposure was taken & Not measured \\
+A2.2 & Five fixtures with near-parallel axes, plus a visible return from the
+       glossy floor & Not met \\
+A2.3 & --- & Not measured \\
+A2.4 & $(4500-1100)/(4500+1100) = 60.7\%$ along the cord, 1 to 17~m &
+       Not met \\
+A2.5 & 10 of 17 points at or above 2320~lx; minimum 1100~lx; 50 and 5~lx
+       over the last 2~m & Not met \\
+A2.6 & --- & Not measured \\
+A2.7 & --- & Not measured \\
+A2.8 & Set to 5600~K on the fixtures & Not measured \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Images/tv2_lux_medido_en.png}
+\caption[Illuminance along the cord]{Illuminance along the cord, one reading
+per metre, with the meter upright and with it tilted towards the fixtures.
+Fixture positions are marked.}
+\label{fig:res-lux}
+\end{figure}
+
+The profile is five pools of light with gaps between them. The peaks are at
+4, 8, 11 and 16~m and the troughs at 6 to 7 and 13 to 14~m, which is what
+five narrow beams aimed by eye across a line produce. Uniformity
+along the depth axis was the criterion Chapter \ref{chap:criteria} expected
+to fail first, and it did, by a factor of twelve. The mean of 2494~lx is
+above the 2320~lx floor, but A2.5 is a floor at the tether, not a mean.
+
+What was tried: diffuser frames, which were removed, and black flags, which
+stayed. The fixtures were aimed by eye at the cord.
+
+\subsection{Why the tilted reading is lower}
+
+Every reading was taken twice: with the meter upright, its receptor facing
+the fixture row horizontally, and tilted upward towards the lamps. The
+tilted reading was expected to be higher and was lower at all 20 points, by
+a ratio of 0.63 to 0.96 and typically 0.76.
+
+The geometry explains most of it. With the lamps 3.35~m high, the receptor
+at about 1.4~m and the row 5.54~m away, the nearest lamp is only
+19\textdegree{} above the horizontal. A flat receptor tilted up by an angle
+$a$ reads, relative to upright,
+\begin{equation}
+\frac{E(a)}{E(0)} = \cos a + \sin a \,\tan 19^{\circ}.
+\end{equation}
+This peaks at $a = 19$\textdegree{} with a gain of only 6\%, returns to 1 at
+38\textdegree, and falls below it beyond. A ratio of 0.76 corresponds to a
+tilt of about 63\textdegree. Aiming by hand at a lamp that looks high when
+standing under it overshoots easily, and the gain available from aiming
+exactly was never more than 6\%. The glossy floor adds to the upright
+reading and less to the tilted one. The tilt angle was not recorded, so the
+63\textdegree{} is an inference and not a measurement.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{Images/tv2_inclinacion_fotometro_en.png}
+\caption[Tilted against upright reading]{The ratio of the tilted to the
+upright reading against the tilt angle, for the measured geometry, with the
+ratios observed.}
+\label{fig:res-tilt}
+\end{figure}
+
+The practical conclusion is that the upright series is the usable one, and
+that the instrument was less of a problem than the absence of a fixed
+orientation. Section \ref{sec:res-next} turns that into a requirement.
 
 \section{Pipeline outcome}
 
-Report against Table \ref{tab:crit-pipeline}, aggregated across the analysed
-pairs, with the per-set breakdown from Table \ref{tab:capture-plan}. Every
-arc length is reported with its retained sample fraction beside it.
+Eight pairs were analysed: one still and seven burst frames, the fifteenth
+pair of each burst. The application code was run unmodified, with the shipped
+segmentation model, a clean-up that drops components under 10\% of the
+largest, the graph tracer and the depth-first tracer as fallback. The still
+used the calibration as written and the bursts used it rescaled by 0.7102.
+
+\begin{table}[htbp]
+\centering
+\caption[Pipeline, pair by pair]{The eight analysed pairs. Mask pieces are
+connected components, left and right, before and after clean-up. Length is
+reported with its retained fraction beside it.}
+\label{tab:res-pairs}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l l r r r r r@{}}
+\toprule
+\textbf{Pair} & \textbf{Set} & \textbf{Situation} & \textbf{Pieces} &
+\textbf{Cleaned} & \textbf{Length (m)} & \textbf{Retained} &
+\textbf{Straightness} \\
+\midrule
+153013 still & S1 & taut, static & 53 / 86 & 1 / 1 & 15.80 & 1.00 & 1.000 \\
+153215 & S1 & taut, static & 176 / 206 & 3 / 3 & 15.28 & 1.00 & 1.000 \\
+153531 & S2 & sagging, static & 183 / 225 & 3 / 3 & 14.20 & 1.00 & 0.998 \\
+160227 & S2 & post 1.5 m left & 164 / 236 & 2 / 5 & 12.39 & 1.00 & 1.000 \\
+160632 & S2 & post 4.27 m left & 157 / 242 & 1 / 16 & 11.43 & 1.00 & 1.000 \\
+161002 & S2 & post 4.27 m right & 175 / 217 & 11 / 1 & 2.12 & 1.00 & 1.000 \\
+153934 & S5 & cord in motion & 184 / 244 & 2 / 3 & 16.82 & 1.00 & 0.999 \\
+153715 & S5 & cord in motion & 211 / 225 & 12 / 2 & 1.79 & 1.00 & 0.999 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption[Pipeline criteria, outcome]{Outcome against Table
+\ref{tab:crit-pipeline}.}
+\label{tab:res-pipeline}
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+\textbf{Id} & \textbf{Value achieved} & \textbf{Outcome} \\
+\midrule
+A3.1 & Single component in both images: 0 of 8 as segmented, 1 of 8 after
+       clean-up & Not met \\
+A3.2 & Two endpoints returned in 8 of 8, chosen from shortlists of 11 to 93
+       candidates & Met as worded \\
+A3.3 & The whole visible cord traced in both images in 5 of 8, 62\% & Met \\
+A3.4 & Retained fraction 1.00 in 8 of 8 & Met \\
+A3.5 & No pair has the whole tether in frame. Lengths of the complete traces:
+       12.4 to 16.8~m against 19.9~m & Not evaluable \\
+A3.6 & 1.000 on both taut pairs & Met \\
+A3.7 & One complete run exported: 1772 points, full set of scalars & Met \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Images/tv2_pipeline_largos_en.png}
+\caption[Reconstructed length per pair]{Reconstructed length of each analysed
+pair against the tape and the band of A3.5.}
+\label{fig:res-lengths}
+\end{figure}
+
+Four of these outcomes need a sentence each, because the bare result
+overstates or understates what happened.
+
+\textbf{A3.1.} The model finds the cord and also 50 to 240 small bright
+fragments: fixture stands, floor reflections, the edges of the flags. After
+clean-up the masks have 1 to 16 pieces. The pieces that remain are mostly
+the cord itself broken where it crosses a gap between two pools of light, so
+this criterion fails for the same reason A2.4 does.
+
+\textbf{A3.2 and A3.3.} The detector always returns two endpoints, so A3.2
+is met as worded and tells little. In three pairs one image kept only a
+fragment of the cord, the endpoints were the ends of that fragment, and the
+tracer reached them: 80 to 99 path points where the other image has 475 to
+705. Those three are counted as failures of A3.3 here although the tracer
+reported success, and their lengths of 1.8, 2.1 and 11.4~m are the result.
+The graph tracer supplied the path in 12 of the 16 images and the
+depth-first tracer in the other 4.
+
+\textbf{A3.5.} The registered condition is a pair with the whole tether in
+frame in both cameras, and there is none. The near end is tied to the rig
+and leaves the bottom of the frame, and the last 2~m received 50~lx and
+less. The best static pair gives 15.80~m, which is 79\% of the tape and
+spans depths from 0.28 to 15.16~m. This is not a measured length error. It
+is a cord whose two ends were not both seen, traced under a matching rule
+that assumes they were, with a depth that Section \ref{sec:res-calib} shows
+is biased away from the frame centre. The three effects cannot be separated
+with this data.
+
+\textbf{A3.6.} Straightness is 1.000 on the taut pairs and also 0.998 to
+1.000 on the sagging and displaced ones. A metric that does not move when
+the cord visibly sags is not discriminating at this range, where a sag of
+centimetres over 15~m changes the ratio of chord to arc in the fourth
+decimal. The criterion is met and should not be taken as evidence of
+anything.
+
+\textbf{A3.7.} The still 153013 was carried to the end: masks, endpoints,
+graph trace in both images, paths rectified, 1772 matches, cloud exported to
+\texttt{data/\allowbreak results/\allowbreak tv2\_20261211\_153013\_cable.ply}. The scalars are arc
+length 15.80~m, straightness 1.000, depth 0.28 to 15.16~m, retained fraction
+1.00. The cord diameter came back as zero, meaning the diameter stage did
+not measure it, and the mean curvature of 44~rad/m is noise on a straight
+line and has no physical meaning.
+
+\input{project/chapter10_sim.tex}
 
 \section{The two anticipated failure modes}
 
-\textbf{Parametric matching, from set S8.} The measured discrepancy against
-the tape-measured length, with its sign, and how it compares to the S1 pairs
-of the same tether.
+\textbf{Parametric matching.} Set S8 was not captured as designed. The
+session nevertheless ran entirely in that regime, since one end of the cord
+is out of frame in both cameras in every pair. The shortfall against the
+tape, 15 to 38\% on the complete traces and always negative, has the sign
+that regime predicts, and cannot be attributed to it alone for the reasons
+given under A3.5.
 
-\textbf{Rolling-shutter shear, from sets S4 and S6.} A qualitative
-description of whether shear was visible at all, and at what point in the
-motion the tracker or the matching visibly stopped working. No angular rate
-is quoted, because none was measured.
+\textbf{Rolling-shutter shear.} Sets S4 and S6 were not captured, so there is
+no pair with the rig in motion. In set S5, with the cord swinging, one pair
+traced the whole visible cord (16.82~m) and one broke into 12 pieces in the
+left image. Whether shear contributed was not assessed. No angular rate was
+measured.
 
-\section{Verdict}
+\section{Record outcome}
 
-State the overall verdict using the definitions at the end of Chapter
-\ref{chap:criteria}: pass, qualified pass, or fail. State it before
-discussing what it means.
+A4.1 is not met: several fields were neither measured nor marked on the day
+and are marked here afterwards. A4.2 is met, and for the first time: the
+plan, the attachment points and the approach angle are recorded and were
+enough to rebuild the scene. A4.3 is met for make, model and count and not
+for ballast mode. A4.4 is not met. A4.5 is met for the captures and the
+calibration session; the burst pairs carry no per-pair metadata.
 
 \section{What the next session should change}
+\label{sec:res-next}
 
-Written last, from what actually went wrong rather than from what was
-anticipated here.
+In the order in which they block the verdict.
 
-\todo[inline]{Pending: run the session and complete this chapter. Until it is
-complete, this deliverable is a protocol, not a report, and should not be
-cited as evidence that the instrument has been validated.}
+\begin{enumerate}
+\item \textbf{Calibrate with the capture path that will be used.} Either
+  find and remove the crop on the Raspberry Pi, or calibrate from a burst.
+  The tool \texttt{tools/elegir\_rafaga\_calibracion.py} selects still,
+  sharp, well-spread pairs out of a long burst with the board and exists for
+  this. The board has to reach the edges of the frame, because that is where
+  the depth error is.
+\item \textbf{Mark the rings and photograph the marks,} before and after.
+\item \textbf{Close the gaps between the pools of light.} Either more
+  overlap between beams or diffusion that is kept. The profile to beat is
+  Figure \ref{fig:res-lux}; the last 2~m need a fixture of their own or a
+  shorter cord.
+\item \textbf{Put both ends of the cord in the frame,} with a visible marker
+  at each, so that A3.5 can be evaluated at all.
+\item \textbf{Fix the photometer's orientation.} Mount it on a stand at the
+  cord's height, receptor facing the fixture row, and record the angle. An
+  illuminance meter of a stated class, such as the Konica Minolta T-10A
+  (DIN 5032-7 class B, cosine error within 3\%), removes the doubt about
+  angular response. The measurement the comparison with the simulation
+  actually needs is different again: the luminance of the cord as the camera
+  sees it, taken with a 1\textdegree{} spot meter from the camera position.
+\item \textbf{Fix exposure, gain and white balance} and write them down. The
+  bursts were on automatic and carry no metadata.
+\item \textbf{Capture S3, S4, S6 and S8,} which this session did not reach.
+\end{enumerate}

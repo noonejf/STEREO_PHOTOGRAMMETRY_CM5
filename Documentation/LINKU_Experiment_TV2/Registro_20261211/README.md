@@ -51,6 +51,40 @@ Son la unica verdad de terreno lateral de la sesion. Con el poste a
 19.9 m, 1.5 m a la izquierda son 4.3 grados y 4.27 m a la derecha son
 12.1 grados.
 
+## Derivado: validacion de los corrimientos con las rafagas
+
+Hecho el 15 de diciembre sobre el par 15 de cuatro rafagas, marcando a
+mano la punta del poste en las dos camaras y rectificando con la
+calibracion del 10 de diciembre reescalada por 0.7102
+(`validacion_corrimientos.csv`).
+
+Solo con la DIRECCION del poste en la camara izquierda, suponiendo que se
+movio de lado sin acercarse (Z = 19.9 m):
+
+| rafaga | acimut | x a 19.9 m | respecto de la linea central | anotado |
+|---|---|---|---|---|
+| 153215, recto y tenso | -0.60 grados | -0.28 m | -0.43 m | 0 |
+| 160227 | -3.68 | -1.35 m | -1.50 m | 1.5 m izq. |
+| 160632 | -11.49 | -4.12 m | -4.27 m | 14 losetas |
+| 161002 | +12.69 | +4.41 m | +4.27 m | 14 losetas |
+
+Las rafagas contienen TRES posiciones corridas, no dos: 1.5 m a la
+izquierda, y 14 losetas a cada lado. La linea central se ajusto como el
+punto medio de las dos posiciones lejanas, x = +0.145 m, y es el unico
+parametro libre: con el, la semiseparacion sale 4.265 m contra 4.27
+anotados, y la tercera posicion, que no entro en el ajuste, cae a 1.50 m
+contra 1.5. El cordon tenso del principio estaba 0.43 m a la izquierda de
+esa linea.
+
+La PROFUNDIDAD estereo acierta en el centro del cuadro y falla fuera de
+el: 19.7 m para el poste recto, contra 19.9 medidos con cinta, pero 15.5 m
+y 29.2 m en las dos posiciones lejanas, que no pueden ser porque el poste
+solo se corrio de lado. El mismo patron se ve en el quinto foco, al borde
+derecho: 24 a 25 m contra 17.8. La calibracion se hizo con fotos sueltas,
+que solo ven el 71 por ciento central del campo de la rafaga, asi que
+fuera de esa zona la distorsion esta extrapolada. Es un argumento mas para
+calibrar con rafaga.
+
 ## Leido de las fotos
 
 - Focos sobre pies, con reflector y bandera negra delante de cada uno.
@@ -138,3 +172,22 @@ aparato.
 4. Corrimiento a la izquierda: el 1.8 m del cuaderno es un error, son
    1.5 m.
 5. Corrimiento a la derecha: 4.27 m desde el centro.
+
+## Derivado: la pipeline sobre ocho pares
+
+`criterios_pipeline.csv` tiene una fila por par analizado (una foto suelta y
+el par 15 de siete rafagas): piezas de la mascara antes y despues de limpiar,
+candidatos a extremo, si el camino lo dio el trazador de grafo, puntos del
+camino, largo, fraccion retenida y rectitud. Se corrio la aplicacion sin
+modificar, con la calibracion del 10 de diciembre tal cual para la foto y
+reescalada por 0.7102 para las rafagas.
+
+Lo que sale: 5 de 8 pares con el cordon visible trazado entero en las dos
+camaras, largos de 12.4 a 16.8 m contra 19.9 m de cinta, y tres pares en que
+una mascara se partio y el trazado se quedo en un pedazo. Ningun par tiene
+los dos extremos del cordon a la vista, asi que el largo no es comparable
+con la cinta. La nube del par 153013 se exporto a
+`data/results/tv2_20261211_153013_cable.ply` (ignorado por git).
+
+La lectura contra los criterios registrados esta en el capitulo 10 del
+informe. Las figuras de `figuras/` salen de `tools/fig_resultados_tv2.py`.

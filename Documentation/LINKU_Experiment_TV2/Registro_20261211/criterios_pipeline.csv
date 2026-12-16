@@ -1,0 +1,9 @@
+par,via,conjunto,situacion_es,situacion_en,piezas_L,piezas_R,piezas_limpia_L,piezas_limpia_R,candidatos_L,candidatos_R,grafo_L,grafo_R,puntos_camino_L,puntos_camino_R,largo_m,retenido,rectitud,z_min_m,z_max_m,margen_orientacion
+153013,foto,S1,"tenso, quieto","taut, static",53,86,1,1,32,11,1,1,543,403,15.7989,1.0,1.0,0.281,15.159,1.04
+153215_0015,rafaga,S1,"tenso, quieto","taut, static",176,206,3,3,46,25,1,1,489,422,15.2843,1.0,1.0,0.332,14.587,1.03
+153531_0015,rafaga,S2,"con comba, quieto","sagging, static",183,225,3,3,46,27,1,1,510,508,14.2003,1.0,0.998,0.236,14.635,1.34
+160227_0015,rafaga,S2,corrido 1.5 m izq.,moved 1.5 m left,164,236,2,5,46,33,1,1,593,372,12.3888,1.0,1.0,0.301,12.409,1.14
+160632_0015,rafaga,S2,corrido 4.27 m izq.,moved 4.27 m left,157,242,1,16,65,74,0,0,362,80,11.4292,1.0,1.0,0.641,11.922,1.07
+161002_0015,rafaga,S2,corrido 4.27 m der.,moved 4.27 m right,175,217,11,1,44,32,0,1,99,705,2.1227,1.0,1.0,0.597,2.677,1.02
+153934_0015,rafaga,S5,cordon en movimiento,cord in motion,184,244,2,3,39,31,1,1,551,478,16.8229,1.0,0.999,0.216,17.287,1.37
+153715_0015,rafaga,S5,"cordon en movimiento, fuerte","cord in motion, strong",211,225,12,2,93,43,0,1,82,475,1.794,1.0,0.999,0.359,2.137,1.1
