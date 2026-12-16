@@ -8,7 +8,7 @@ rebuilt in Blender from those numbers and rendered from the two camera
 positions, to ask one question: does the simulated studio look like the real
 one once it is given the real geometry.
 
-\subsection{What was measured and what was fitted}
+\subsection{What was measured, what was read from the photographs and what was fitted}
 
 Taken from the record without change: the positions of the five fixtures,
 their height of 3.35~m, the lens height of 1.37~m, the 19.9~m to the post,
@@ -16,15 +16,32 @@ the four post positions of Table \ref{tab:res-shift}, the 1.5~mm cord, and
 the focal length of the burst frames, 5746~px. The camera is a pinhole with
 no distortion, no defocus and no sensor noise.
 
-Fitted, because the session did not record them: the intensity and the aim
-along the cord of each fixture, one beam angle common to the five, the
-position of the first black flag, the yaw and pitch of the rig, the slack of
-the cord in each position, and one exposure scalar for all eight renders.
-The baseline was set to 150~mm, the value assumed for the prototype, while
-the calibration in use gives 137.8~mm; it has not been measured with a ruler.
-Disparities in the rendered pairs are therefore 8.9\% larger than in the real
-ones, and the comparison below is made on single images, where the baseline
-enters only for the nearest metre of cord.
+Read from the photographs of the montage and confirmed by the operator on 16
+December 2026, not measured with a tape: each fixture points at the cord at a
+right angle to it, with no rotation in plan and only a downward pitch; the
+five black flags are of the same size and stand in a row parallel to the
+fixtures, each in front of its own fixture, between it and the cord. The
+flags are modelled 1.2~m wide, 1.7~m from the fixture, with their upper edge
+at 2.65~m. The photographs give that edge only to about 0.15~m, and the
+value matters: at 1.7~m from the fixture the ray from the lamp to the cord
+passes at 2.74~m, so the flag cuts the lower part of the beam, which is why
+the floor between the fixtures and the cord is black in the real frames, and
+the light that reaches the cord passes just over its edge.
+
+Fitted, because the session did not record them: the intensity of each
+fixture, one beam angle common to the five, the yaw and pitch of the rig,
+the slack of the cord in each position, and one exposure scalar for all
+eight renders. The baseline was set to 150~mm, the value assumed for the
+prototype, while the calibration in use gives 137.8~mm; it has not been
+measured with a ruler. Disparities in the rendered pairs are therefore 8.9\%
+larger than in the real ones, and the comparison below is made on single
+images, where the baseline enters only for the nearest metre of cord.
+
+A first version of this section fitted, in addition, the point of the cord
+each fixture was aimed at and placed each flag on the line from its fixture
+to the cameras. It reproduced the lux profile to 362~lx. That agreement was
+bought with a montage that did not exist: the fitted aims rotated the
+fixtures by up to 13\textdegree{} in plan. It is withdrawn.
 
 \subsection{The light}
 
@@ -37,22 +54,31 @@ Blender.}
 \label{fig:res-sim-lux}
 \end{figure}
 
-Five fixtures of 91, 118, 144, 128 and 121~kcd, with a beam of
-27.5\textdegree{} at half power, reproduce the 17 readings between 1 and 17~m
-with an RMS error of 362~lx, 12.9\% of their mean, and a bias of $-8$~lx.
-The largest misses are at 8~m ($-800$~lx), 9~m ($+661$~lx) and 5~m
-($+503$~lx). A single intensity for all five gives 526~lx. The fitted aim
-points are displaced along the cord by $+0.51$, $-0.61$, $-0.36$, $-0.78$ and
-$-1.27$~m, that is, four of the five fixtures were pointed slightly towards
-the cameras. The dark last 2~m are part of the fit and not a prediction of
-it: a fit restricted to 1 to 17~m reaches 211~lx and leaves about 2000~lx at
-the post, so the measured geometry alone does not produce the dark end. The
-fifth fixture has to be aimed short of the post for that.
+Five fixtures of 87, 103, 132, 93 and 78~kcd, with a beam of
+35\textdegree{} at half power, give the 17 readings between 1 and 17~m with
+an RMS error of 852~lx, 34\% of their mean, and a bias of $-157$~lx. The
+largest misses are at 15~m ($-1538$~lx), 16~m ($-1381$~lx), 8~m
+($-1221$~lx) and 7~m ($+1176$~lx). The beam angle sits on the bound imposed
+on the fit, 50\textdegree{} of field: left free it opens to 79\textdegree{}
+and lights the far wall, which is dark in the real frames.
 
-This is a model with fourteen free parameters fitted to twenty readings. It
-shows that five such fixtures in the measured positions can produce the
-measured profile. It does not measure the fixtures, and the fitted
-intensities were not checked against their datasheets.
+Two features of the measured profile are not reproduced, and with the
+fixtures square to the cord the model has no parameter left that could
+reproduce them.
+\begin{itemize}
+\item \emph{The dark end.} The session read 50 and 5~lx at 18 and 19~m; the
+  model gives 1741 and 694~lx. The fifth fixture stands at 16.95~m, and a
+  beam square to the cord does not fall from 1800~lx to 50~lx in one metre.
+  Something cut it on the far side, and the record does not say what.
+\item \emph{The position of the peaks.} The measured maxima are at 4, 8, 11
+  and 16~m, about one metre nearer the cameras than the fixtures noted at
+  5.10, 8.75, 12.25 and 16.95~m. Either the fixture positions and the lux
+  marks do not share an origin, or the flags shaded the far side of each
+  beam.
+\end{itemize}
+
+The fitted intensities were not checked against the datasheets of the
+fixtures.
 
 \subsection{The image}
 
@@ -78,26 +104,23 @@ linear scale from 0 to 1; row at which the cord leaves the right edge.}
 \textbf{Brightness} & \textbf{Exit row} \\
  & real / render & real / render & real / render & real / render \\
 \midrule
-Taut & 1893, 1548 / 1894, 1542 & 4.0 / 1.9 & 0.051 / 0.055 & 1631 / 1635 \\
-1.5 m left & 1584, 1578 / 1585, 1542 & 4.0 / 1.9 & 0.074 / 0.161 & 2081 / 2072 \\
-4.27 m left & 792, 1607 / 782, 1542 & 4.4 / 1.9 & 0.053 / 0.151 & 2357 / 2323 \\
-4.27 m right & 3240, 1540 / 3245, 1542 & 4.6 / 1.8 & 0.151 / 0.144 & 2141 / 2138 \\
+Taut & 1893, 1548 / 1894, 1542 & 4.0 / 1.8 & 0.051 / 0.045 & 1631 / 1635 \\
+1.5 m left & 1584, 1578 / 1585, 1542 & 4.0 / 1.8 & 0.074 / 0.110 & 2081 / 2072 \\
+4.27 m left & 792, 1607 / 782, 1542 & 4.4 / 1.9 & 0.053 / 0.117 & 2357 / 2323 \\
+4.27 m right & 3240, 1540 / 3245, 1542 & 4.6 / 2.1 & 0.151 / 0.011 & 2141 / 2138 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{What agrees.} The pools of light on the floor have the same shape
-and fall in the same places. The cord follows the same line across the
-frame: it leaves the right edge within 4~px of the real row when taut and
-within 34~px in the worst position. The post columns agree to 10~px, which is
-by construction, since the yaw was fitted on them. The fitted pitch of
+\textbf{What agrees.} The cord follows the same line across the frame: it
+leaves the right edge within 4~px of the real row when taut and within 34~px
+in the worst position. The post columns agree to 10~px, which is by
+construction, since the yaw was fitted on them. The fitted pitch of
 0.74\textdegree{} agrees with the 0.7 to 0.8\textdegree{} obtained
-independently from the floor plane. On the taut pair the exposure scalar was
-set, so its brightness agreeing says nothing; the right position, which was
-not used to set it, agrees to 5\%. The asymmetry between the two cameras is
-reproduced: the left camera sees the shadowed side of the cord and a lit
-sliver, the right camera sees the lit side, and at 0.5~m the right image
-shows the cord 11.0~px wide in the real frame and 14.8~px in the render.
+independently from the floor plane. The floor between the fixtures and the
+cord is dark and the light begins beyond the cord, as in the real frames.
+Seen from where four photographs of the montage were taken, the fixtures and
+the flags of the model stand where those of the studio do.
 
 \textbf{What does not.}
 \begin{itemize}
@@ -107,10 +130,16 @@ shows the cord 11.0~px wide in the real frame and 14.8~px in the render.
   recorded, and then compressed. For the segmentation this is the difference
   that matters most, and it is in the direction that makes the simulation
   harder than reality.
-\item \emph{Brightness of the displaced cord.} In the two left positions the
-  render is two to three times brighter than the real frame. The vertical
-  aim of the fixtures was never measured; a beam narrower in height, or
-  aimed at the height of the taut cord, would do this.
+\item \emph{Brightness of the cord.} The exposure scalar was set on the taut
+  pair, so that row agreeing says nothing. In the two left positions the
+  render is 1.5 and 2.2 times brighter than the real frame; in the right
+  position it is fourteen times darker. The cord moved to the right is
+  nearer the fixtures and lower, and there the model puts it in the shadow
+  of the flags while the real cord was lit. The height of the flag edge,
+  known to 0.15~m, decides this.
+\item \emph{The pools of light on the floor.} In the real frames they are
+  bright, begin close to the cord and have a scalloped edge. In the render
+  they are faint wedges.
 \item \emph{Height of the post tip.} In the two left positions the visible
   top of the cord is 36 and 65~px lower in the real frame, 0.12 and 0.22~m.
   Either the post stood lower there or the point marked is where the light
@@ -122,13 +151,16 @@ shows the cord 11.0~px wide in the real frame and 14.8~px in the render.
 \end{itemize}
 
 \textbf{What this settles.} Given the measured geometry, the simulation puts
-the light and the cord where the real frames have them. It does not yet
-reproduce how wide and how bright the cord looks, and those are the two
-properties the segmenter responds to. The pre-session chapters should be
-read with that limit: their geometry and their illuminance profile are of
+the fixtures, the flags and the cord where the real frames have them. It
+does not reproduce the illuminance along the cord, nor how wide and how
+bright the cord looks, and those last two are the properties the segmenter
+responds to. What decides the light on the cord in this montage is the upper
+edge of each flag against the lamp, a quantity nobody measured. The
+pre-session chapters should be read with that limit: their geometry is of
 the right kind, and their statements about what the mask will look like are
-not yet supported. Closing that gap needs the luminance of the cord measured
-from the camera position, which is item 5 of Section \ref{sec:res-next}.
+not yet supported. Closing the gap needs the flags measured (distance to the
+fixture and height of the edge) and the luminance of the cord measured from
+the camera position, which is item 5 of Section \ref{sec:res-next}.
 
 The scene, the fit and the comparison are reproducible from
 \texttt{SIMULATION/render\_tv2\_real.py},

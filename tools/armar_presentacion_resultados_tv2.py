@@ -428,22 +428,40 @@ def laminas_blender(prs):
 
     s = nueva(prs)
     titulo(s, "Blender, rehecho con lo que medimos",
-           "El estudio reconstruido con el plano, la altura de los focos y "
-           "el perfil de lux de la sesion")
-    imagen(s, sim("exterior_desde_el_fondo_cordon_x30_sala_aclarada.png"),
-           I(0.6), I(1.8), ancho=I(6.3))
-    rotulo(s, I(0.6), I(5.5), I(6.3),
-           "La escena, vista desde el fondo (cordon engrosado para verlo)",
-           color=GRIS)
-    imagen(s, sim("lux_simulado_vs_medido.png"), I(7.1), I(1.8), ancho=I(5.8))
-    rotulo(s, I(7.1), I(4.6), I(5.8),
+           "Focos rectos al cordon y cinco banderas iguales delante de ellos, "
+           "como en la sala")
+    imagen(s, sim(os.path.join("como_las_fotos", "foto_153_contra_render.jpg")),
+           I(2.37), I(1.7), ancho=I(8.6))
+    vinetas(s, I(0.7), I(5.25), I(11.9), [
+        ("Medido: ", "posicion y altura de los focos, distancias, poste, cordon."),
+        ("Leido de las fotos: ", "focos en perpendicular al cordon; banderas "
+         "de 1.2 m, a 1.7 m del foco, con el borde a 2.65 m. Cortan la parte "
+         "baja del haz y dejan el piso negro hasta el cordon."),
+        ("Ajustado: ", "intensidad de cada foco, angulo del haz, holgura del "
+         "cordon y una sola exposicion."),
+    ], tam=12, salto=Pt(3))
+    pie(s, "Una primera version giraba los focos hasta 13 grados para calzar "
+        "el lux. No era el montaje real y se retiro.")
+
+    s = nueva(prs)
+    titulo(s, "El lux: con los focos rectos no calza",
+           "852 lux de error entre 1 y 17 m, el 34 % de la media")
+    imagen(s, sim("lux_simulado_vs_medido.png"), I(0.6), I(1.8), ancho=I(6.6))
+    rotulo(s, I(0.6), I(5.0), I(6.6),
            "Lux medido contra el modelo de cinco focos", color=GRIS)
-    vinetas(s, I(7.1), I(5.1), I(5.8), [
-        ("362 lux de error RMS, 13 %, ", "sobre los 17 puntos entre 1 y 17 m."),
-        ("Focos de 91 a 144 kcd, ", "con haz de 27.5 grados. Eso se ajusto, no se midio."),
-    ], tam=14)
-    pie(s, "Medido: posiciones, alturas y distancias. Ajustado: intensidad y "
-        "apunte de cada foco, angulo del haz, holgura del cordon y una sola exposicion.")
+    vinetas(s, I(7.6), I(1.8), I(5.2), [
+        ("Focos de 78 a 132 kcd, ", "haz de 35 grados a media potencia. "
+         "Ajustado, no medido."),
+        ("El final oscuro no sale. ", "Medimos 50 y 5 lux a 18 y 19 m; el "
+         "modelo da 1741 y 694. Un foco recto en 16.95 m no se corta asi en "
+         "un metro: algo lo tapaba hacia el fondo."),
+        ("Los picos estan corridos. ", "Medidos en 4, 8, 11 y 16 m; los focos "
+         "anotados en 5.10, 8.75, 12.25 y 16.95 m. Cerca de 1 m de diferencia."),
+        ("Lo que decide la luz del cordon ", "es el borde de la bandera "
+         "contra la boca del foco, y eso no lo medimos."),
+    ], tam=13, salto=Pt(6))
+    pie(s, "Con los focos girados el error bajaba a 362 lux, pero ese montaje "
+        "no existio.")
 
     s = nueva(prs)
     titulo(s, "Realidad contra Blender, las cuatro posiciones",
@@ -453,24 +471,24 @@ def laminas_blender(prs):
 
     s = nueva(prs)
     titulo(s, "Que se parece y que no",
-           "Con la geometria medida, Blender pone la luz y el cordon donde estan en la foto")
+           "Blender pone los focos, las banderas y el cordon donde estan en la foto; la luz todavia no")
     imagen(s, sim("comparacion_tenso.png"), I(0.6), I(1.75), ancho=I(7.4))
     vinetas(s, I(8.3), I(1.8), I(4.6), [
-        ("Se parece: ", "la forma y el lugar de los charcos de luz en el piso."),
         ("Se parece: ", "la linea del cordon. Sale del cuadro a 4 px de la "
          "fila real cuando esta tenso, y a 34 px en el peor caso."),
-        ("Se parece: ", "la camara izquierda ve el lado en sombra del cordon "
-         "y la derecha el lado iluminado, igual que en las fotos."),
+        ("Se parece: ", "el piso negro entre los focos y el cordon."),
         ("No se parece: ", "el ancho. 4 px en la foto, 2 px en el render."),
-        ("No se parece: ", "el brillo del cordon corrido a la izquierda, 2 a "
-         "3 veces mayor en el render."),
+        ("No se parece: ", "el brillo del cordon. Corrido a la izquierda, 1.5 "
+         "a 2.2 veces mayor en el render; a la derecha, 14 veces menor."),
+        ("No se parece: ", "los charcos de luz del piso, brillantes y "
+         "festoneados en la foto, tenues en el render."),
         ("No se parece: ", "el fondo. La pared gris del render no se ve en la sala real."),
     ], tam=13, salto=Pt(6))
     texto(s, I(0.7), I(5.15), I(7.3), I(1.8),
-          "La simulacion sirve para decidir donde va cada cosa y cuanta luz "
-          "llega. Todavia no predice como se vera la mascara: el ancho y el "
-          "brillo del cordon son justo lo que el segmentador mira. Falta "
-          "medir la luminancia del cordon desde la camara.", tam=14, color=GRIS)
+          "La simulacion sirve para decidir donde va cada cosa. Todavia no "
+          "predice cuanta luz llega al cordon ni como se vera la mascara. "
+          "Falta medir las banderas (distancia al foco y alto del borde) y "
+          "la luminancia del cordon desde la camara.", tam=14, color=GRIS)
 
 
 if __name__ == "__main__":
