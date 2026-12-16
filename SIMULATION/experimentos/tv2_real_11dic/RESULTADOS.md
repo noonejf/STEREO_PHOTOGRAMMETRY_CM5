@@ -4,6 +4,33 @@ La sesion se armo en Blender con lo que se midio ese dia, no con el diseno
 previo. Aqui esta que se midio, que se ajusto, que coincide y que no.
 Fecha de este analisis: 15 y 16 de diciembre de 2026.
 
+## Correccion del 16 de diciembre: focos rectos y banderas iguales
+
+La primera version de esta escena estaba mal en dos cosas, y Jose lo vio en
+la vista exterior.
+
+- **Los focos estaban girados.** El ajuste movia el punto del cordon al que
+  apuntaba cada foco (+0.51, -0.61, -0.36, -0.78 y -1.27 m) para perseguir
+  el perfil de lux. Eso los giraba hasta 13 grados en planta. En la sala
+  apuntaban al cordon en perpendicular, solo cabeceados hacia abajo (foto
+  153, las cinco bocas de frente).
+- **Las banderas estaban giradas hacia la camara**, cada una sobre la linea
+  foco a camara. En la sala formaban una fila paralela a la de focos, cada
+  una delante del suyo, y eran las cinco del mismo tamano.
+
+Ahora el apunte y las banderas NO se ajustan. Las banderas miden 1.2 m de
+ancho, de 0.3 a 2.65 m de alto, a 1.7 m del foco. Cortan la parte baja del
+haz: por eso en las fotos 133 y 203 el piso esta negro desde los focos
+hasta el cordon. La luz llega al cordon por encima del borde.
+
+El precio: el lux encaja peor, 852 lx de RMS contra los 362 lx de antes.
+Aquel 362 era en parte artificial, comprado con un montaje que no existio.
+Todo lo que sigue son los numeros de la escena corregida.
+
+`como_las_fotos/` tiene la escena vista desde donde se tomaron las fotos
+145, 153, 194 y 203 del registro, cada una al lado de su foto
+(`--modo fotos`). El punto de vista se estimo a ojo.
+
 ## Como reproducirlo
 
 Desde la raiz del repositorio, en Git Bash:
@@ -12,7 +39,7 @@ Desde la raiz del repositorio, en Git Bash:
 B="/c/Program Files/Blender Foundation/Blender 5.0/blender.exe"
 export PYTHONIOENCODING=utf-8
 
-# 1. Ajuste de focos, cordon y par. Escribe escena.json. Unos 4 minutos.
+# 1. Ajuste de focos, cordon y par. Escribe escena.json. Unos 6 minutos.
 venv/Scripts/python tools/tv2_real_ajustar.py
 #    (con --solo-cordon reusa el ajuste de focos ya guardado)
 
@@ -24,6 +51,9 @@ venv/Scripts/python tools/tv2_real_ajustar.py
 
 # 4. Tres vistas exteriores de diagrama, 96 muestras, 8 minutos.
 "$B" --background --python-exit-code 1 --python SIMULATION/render_tv2_real.py -- --modo exterior --samples 96
+
+# 4b. La escena desde donde se tomaron cuatro fotos del registro, 4 minutos.
+"$B" --background --python-exit-code 1 --python SIMULATION/render_tv2_real.py -- --modo fotos --samples 48
 
 # 5. Figuras, CSV y tabla. Un minuto.
 venv/Scripts/python tools/tv2_real_comparar.py
@@ -65,25 +95,28 @@ Ajustado, porque no se midio:
 
 | que | valor | contra que se ajusto |
 |---|---|---|
-| intensidad en el eje, focos 1 a 5 | 91, 118, 144, 128, 121 kcd | las 20 lecturas de lux |
-| cono del foco (SPOT de Blender) | 39.0 grados de campo, blend 1.0, 27.5 grados a media potencia | idem |
-| a donde apunta cada foco, corrimiento en y | +0.51, -0.61, -0.36, -0.78, -1.27 m | idem |
-| bandera del foco 1 | a 3.10 m del foco, 0.58 m al costado | idem |
+| intensidad en el eje, focos 1 a 5 | 87, 103, 132, 93, 78 kcd | las 20 lecturas de lux |
+| cono del foco (SPOT de Blender) | 50.0 grados de campo (el tope del ajuste), blend 1.0, 35.2 grados a media potencia | idem |
 | guinada del par | -0.74 grados | columna del poste en las 4 posiciones |
 | cabeceo del par | +0.74 grados | fila del poste en tenso y derecha |
 | nudo del cordon | 46 mm detras del plano de los lentes, 2 mm al costado, 1 mm abajo | traza del cordon |
 | holgura del cordon | 0.7, 18, 32 y 32 mm sobre la cuerda recta | traza del cordon |
 | albedo difuso del piso | 0.006 | charco de luz del cuadro real |
-| exposicion del render | k = 0.395 | brillo del cordon tenso |
+| exposicion del render | k = 0.275 | brillo del cordon tenso |
 
 El cabeceo ajustado, 0.74 grados, coincide con los 0.7 a 0.8 grados que el
 registro saco del plano del piso por otro camino. El nudo 46 mm detras de
 los lentes coincide con la foto 125.
 
-Supuesto, sin dato: alto de la sala 7 m, bandera de 1.2 m de ancho entre
-0.4 y 3.1 m de alto (leido de las fotos), banderas 2 a 5 a 1.5 m de su
-foco sobre la linea foco a camara, paredes grises con albedo 0.45, cordon
-mate, luz blanca.
+Leido de las fotos, no medido con cinta: los focos apuntan en perpendicular
+al cordon; las cinco banderas son iguales, de 1.2 m de ancho, entre 0.3 y
+2.65 m de alto, a 1.7 m de su foco, en una fila paralela a la de focos. El
+borde superior se leyo cerca de 2.9 m con unos 0.15 m de duda. No se pudo
+usar 2.9: a 1.7 m del foco el rayo de la boca al cordon pasa a 2.74 m, y
+con 2.9 la bandera tapa el cordon entero (2260 lx de RMS).
+
+Supuesto, sin dato: alto de la sala 7 m, paredes grises con albedo 0.45,
+cordon mate, luz blanca.
 
 ### La base estereo: 150 mm contra 137.8 mm
 
@@ -107,27 +140,26 @@ con piso y rebotes incluidos. El modelo analitico directo coincide con la
 sonda dentro de 1 por ciento, o sea que el piso brillante del render casi
 no suma luz al receptor.
 
-- **RMS de 1 a 17 m: 362 lx, 12.9 por ciento relativo. Sesgo medio -8 lx.**
-- Con una sola intensidad comun para los cinco focos (120 kcd) el RMS sube
-  a 526 lx. Por eso se adopto una intensidad por foco.
-- Donde mas falla: 8 m (3700 contra 4500, -800), 9 m (3661 contra 3000,
-  +661), 5 m (+503), 2 m (+444), 4 m (-411). El medido tiene picos mas
-  angostos que el cono ajustado. Un solo cono comun no los reproduce.
-- 0 m: 1219 contra 1300.
-- **18 y 19 m: 2 lx simulados contra 50 y 5 medidos.** El extremo oscuro se
-  reproduce, pero no es una prediccion independiente: esas lecturas
-  entraron en el ajuste adoptado. Lo fuerza el apunte del foco 5, 1.27 m
-  hacia las camaras, mas el borde del cono.
-- Prueba de si la geometria sola lo impone: en una corrida exploratoria de
-  40 arranques ajustando solo 1 a 17 m, el mejor ajuste (RMS 211 lx por
-  foco, 389 lx comun) dejaba 2058 y 1827 lx en 18 y 19 m. O sea que **la
-  geometria medida no obliga a que el final quede oscuro**. Hace falta que
-  el foco 5 apuntara hacia las camaras o que algo lo tapara. Esa corrida no
-  la regenera el script, que usa 6 arranques y cae en otro minimo (359 lx,
-  con el final oscuro).
-- El ajuste tiene 14 parametros para 20 lecturas. Reproduce el perfil, no
-  demuestra la causa de cada pico.
-- La intensidad ajustada, 91 a 144 kcd, es del orden de los 128 kcd que
+- **RMS de 1 a 17 m: 852 lx, 34 por ciento de la media. Sesgo medio
+  -157 lx.**
+- Donde mas falla: 15 m (862 contra 2400, -1538), 16 m (-1381), 8 m (3279
+  contra 4500, -1221), 7 m (+1176), 6 m (+1085), 4 m (-1068).
+- **18 y 19 m: 1741 y 694 lx simulados contra 50 y 5 medidos.** El final
+  oscuro NO se reproduce. El foco 5 esta en 16.95 m y un haz recto no cae
+  de 1800 a 50 lx en un metro. Algo lo tapaba hacia el fondo y el registro
+  no dice que.
+- **Los picos medidos estan corridos.** Caen en 4, 8, 11 y 16 m, cerca de
+  1 m del lado de la camara respecto de los focos anotados en 5.10, 8.75,
+  12.25 y 16.95 m. O las posiciones de los focos y las marcas de lux no
+  comparten cero, o las banderas tapaban el lado del fondo de cada haz.
+  El ajuste viejo lo explicaba girando los focos.
+- El cono queda en el tope del ajuste, 50 grados de campo. Libre se abre a
+  79 grados e ilumina la pared del fondo, que en los cuadros reales esta a
+  oscuras.
+- Otras variantes probadas: un borde de bandera por foco, libre, da 856 lx
+  y bordes de 2.31 a 2.96 m. Hacer las banderas iguales no cuesta nada.
+- El ajuste tiene 7 parametros para 20 lecturas.
+- La intensidad ajustada, 78 a 132 kcd, es del orden de los 128 kcd que
   `tools/calculadora_luz.py` cita para el LS 1200d Pro con reflector de 45
   grados. No se verifico contra la ficha en este trabajo.
 
@@ -141,19 +173,19 @@ completos en `medidas_real_vs_render.csv` (23 estaciones por posicion) y
 |---|---|---|---|
 | tenso | punta del poste, columna y fila | 1893, 1548 | 1894, 1542 |
 | tenso | ancho del cordon a 0.5, 2, 5, 10 m, px | 4.2, 4.0, 4.0, 4.2 | 2.0, 1.8, 1.8, 1.8 |
-| tenso | brillo medio del cordon, lineal | 0.051 | 0.055 |
+| tenso | brillo medio del cordon, lineal | 0.051 | 0.045 |
 | tenso | sale por el borde derecho, fila | 1631 | 1635 |
 | izq1 | punta del poste (real: tope del cordon visible) | 1584, 1578 | 1585, 1542 |
 | izq1 | ancho a 0.5, 2, 5, 10 m, px | 4.2, 4.2, 4.0, 3.8 | 1.8, 2.0, 1.8, 1.8 |
-| izq1 | brillo medio del cordon | 0.074 | 0.161 |
+| izq1 | brillo medio del cordon | 0.074 | 0.110 |
 | izq1 | sale por el borde derecho, fila | 2081 | 2072 |
 | izq2 | punta del poste (real: tope del cordon visible) | 792, 1607 | 782, 1542 |
 | izq2 | ancho a 0.5, 2, 5, 10 m, px | 4.8, 4.8, 4.0, 4.0 | 2.0, 1.8, 2.0, 1.8 |
-| izq2 | brillo medio del cordon | 0.053 | 0.151 |
+| izq2 | brillo medio del cordon | 0.053 | 0.117 |
 | izq2 | sale por el borde derecho, fila | 2357 | 2323 |
 | der | punta del poste | 3240, 1540 | 3245, 1542 |
 | der | ancho a 2 y 5 m, px | 4.0, 5.2 | 1.8, 1.8 |
-| der | cordon iluminado hasta | 6 m | 9 m |
+| der | brillo medio del cordon | 0.151 | 0.011 |
 | der | sale por el borde derecho, fila | 2141 | 2138 |
 
 La punta del poste del render es la proyeccion analitica, con la misma
@@ -169,15 +201,18 @@ La columna coincide por construccion: la guinada se ajusto con ella.
   caer del poste y correr bajo porque se lo mira casi de punta: de 2 a
   19.9 m todo cabe en 200 px junto al poste.
 - Salida del cuadro: 4, 9 y 3 px en tenso, izq1 y derecha.
-- Los charcos de luz festoneados del piso a la izquierda, y el foco 5 a la
-  vista arriba a la derecha.
+- El piso negro entre los focos y el cordon, y el foco 5 a la vista arriba
+  a la derecha.
+- Desde donde se tomaron las fotos 145, 153, 194 y 203, focos y banderas
+  quedan donde estan en la sala (`como_las_fotos/`).
 - **El cordon se ve como una linea fina en la camara izquierda y como una
   banda ancha en la derecha, en la realidad y en el render.** Los focos
   estan a la derecha: la camara izquierda mira el lado en sombra y solo ve
   el filo iluminado. En el par tenso, a 0.5 m: izquierda 4.2 px real y 2.0
   render; derecha 11.0 px real y 14.8 render, contra 17.3 px geometricos.
   A 1 m en la derecha: 7.5 real, 7.8 render. Brillo en la derecha: 0.87
-  real, 0.88 render. Esto se comprobo solo en el par tenso.
+  real, 0.88 render. Esto se comprobo solo en el par tenso y con la
+  escena anterior a la correccion: no se volvio a medir.
 
 ## Lo que no coincide, y la causa probable
 
@@ -188,23 +223,17 @@ La columna coincide por construccion: la guinada se ajusto con ella.
    conocido y comprimido en JPEG. El render no tiene desenfoque. El ancho
    real de 4 px no depende de la distancia, lo que apunta a la optica y no
    al cordon.
-2. **Brillo del cordon en izq1 e izq2: el render da 2 a 3 veces mas.**
-   Real 0.074 y 0.053, render 0.161 y 0.151. La exposicion se fijo en el
-   tenso, donde la izquierda solo ve el filo. Al bajar el cordon 30 a
-   40 cm, el render le ilumina mas cara visible que la realidad. Causas
-   posibles: el cono real es mas angosto en vertical que el ajustado, o
-   el apunte vertical no era al cordon tenso. El apunte vertical no se
-   midio.
-3. **Perfil de brillo a lo largo del cordon tenso.** En el real baja con
-   la distancia (0.10 a 0.5 m, 0.02 a 17 m). En el render sube (0.04 a
-   1 m, 0.14 a 16 m). Los maximos locales si coinciden en 5, 8 a 9 y
-   16 m. Causa probable: lejos el cordon mide menos de un pixel y el real
-   reparte esa luz en 4 px. La comparacion justa seria por flujo
-   integrado, que esta en el CSV y no se analizo.
-4. **Posicion derecha: el cordon real se apaga a 6 m, el del render sigue
-   hasta 9 m** y recien de 10 m en adelante queda oscuro. Misma causa que
-   el punto 2: el borde inferior del haz real esta mas arriba o es mas
-   duro que el del SPOT ajustado.
+2. **Brillo del cordon fuera del tenso.** La exposicion se fijo en el
+   tenso. En izq1 e izq2 el render da 1.5 y 2.2 veces mas (0.110 y 0.117
+   contra 0.074 y 0.053). En la derecha da catorce veces MENOS (0.011
+   contra 0.151): el cordon corrido a la derecha queda mas cerca de los
+   focos y mas bajo, y el modelo lo deja a la sombra de las banderas
+   mientras el real estaba iluminado. Lo decide el alto del borde de la
+   bandera, que se conoce a 0.15 m.
+3. **Charcos de luz del piso.** En el real son brillantes, empiezan cerca
+   del cordon y tienen el borde festoneado. En el render son cunas tenues.
+4. **Perfil de brillo a lo largo del cordon tenso.** No se volvio a
+   analizar con la escena corregida; los datos estan en el CSV.
 5. **Fila del tope del cordon en izq1 e izq2: 36 y 65 px mas abajo en el
    real.** Son 0.12 y 0.22 m a 19.9 m. El render tiene el poste a 1.55 m
    en las cuatro posiciones. O el poste quedo mas bajo en esas dos, o lo
@@ -223,9 +252,9 @@ La columna coincide por construccion: la guinada se ajusto con ella.
    parrilla del techo, escaleras, carrito, la persona de izq1, el ruido
    rojizo del sensor. El render muestra escalones de tono en las zonas
    oscuras: es el denoise a 64 muestras mas los 8 bits.
-9. **Banderas.** En el real se ven tres bocas de foco, dos de canto. En
-   el render solo la del foco 5. La posicion de las banderas 2 a 5 es una
-   regla, no una medida.
+9. **Banderas.** Las del render estan a plomo y son un rectangulo. En la
+   foto 153 las banderas 2 y 3 estan ladeadas y todas llevan una falda de
+   tela hasta casi el piso.
 
 ## Sin hacer o sin comprobar
 
@@ -241,4 +270,3 @@ La columna coincide por construccion: la guinada se ajusto con ella.
   nada.
 - En la vista de planta las banderas no se ven, porque son verticales.
   Solo se ven sus pies.
-- No se hizo commit.

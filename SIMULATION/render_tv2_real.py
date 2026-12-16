@@ -443,11 +443,40 @@ def modo_exterior(escena, samples, posicion="tenso"):
         print(f"[exterior] {ruta}", flush=True)
 
 
+#: Puntos de vista de cuatro fotos del registro (fotos/NNN_*.jpg), estimados
+#: a ojo: (donde estaba el fotografo, a donde miraba, lente equivalente mm).
+VISTAS_FOTOS = {
+    "145": ((6.6, -1.6, 1.6), (3.6, 10.0, 2.3), 24.0),
+    "153": ((-2.6, -1.6, 1.55), (4.6, 7.0, 1.9), 24.0),
+    "194": ((2.6, -4.8, 3.7), (0.6, 9.0, 0.2), 24.0),
+    "203": ((-3.4, -1.8, 1.6), (1.5, 10.0, 1.4), 24.0),
+}
+
+
+def modo_fotos(escena, samples, posicion="tenso"):
+    """La escena vista desde donde se tomaron cuatro fotos del registro,
+    para comparar a ojo la posicion de focos y banderas contra la sala."""
+    construir(posicion, escena, diagrama=True)
+    sc = _cycles(samples, 1600, 1200)
+    sc.view_settings.view_transform = "AgX"
+    sc.view_settings.look = "None"
+    sc.view_settings.exposure = -1.5
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_depth = "8"
+    salida = os.path.join(M.SALIDA, "como_las_fotos")
+    os.makedirs(salida, exist_ok=True)
+    for nombre, (loc, mira, lente) in VISTAS_FOTOS.items():
+        sc.camera = _camara_vista(f"Foto_{nombre}", loc, mira, lente=lente)
+        sc.render.filepath = os.path.join(salida, f"render_{nombre}.png")
+        bpy.ops.render.render(write_still=True)
+        print(f"[fotos] {sc.render.filepath}", flush=True)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--modo", choices=("sonda", "estereo", "exterior",
-                                       "blend"), required=True)
+                                       "blend", "fotos"), required=True)
     ap.add_argument("--posiciones", default="tenso,izq1,izq2,der")
     ap.add_argument("--lados", default="left,right")
     ap.add_argument("--samples", type=int, default=64)
@@ -466,6 +495,8 @@ def main():
                      args.lados.split(","), args.samples, args.escala)
     elif args.modo == "exterior":
         modo_exterior(escena, args.samples)
+    elif args.modo == "fotos":
+        modo_fotos(escena, args.samples)
     else:
         construir(args.posiciones.split(",")[0], escena)
         ruta = os.path.join(HERE, "escenas", "TV2_real_11dic.blend")

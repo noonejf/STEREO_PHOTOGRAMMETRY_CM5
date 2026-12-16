@@ -68,7 +68,15 @@ LUX_MEDIDO = (1300, 2700, 1900, 2200, 3400, 2600, 1400, 1800, 4500, 3000,
 
 #: Bandera negra de cada foco. Las dimensiones se LEYERON de las fotos 145,
 #: 153 y 203 (un floppy de 1.2 m abierto hacia abajo), no se midieron.
-BANDERA = dict(ancho_m=1.2, z0_m=0.4, z1_m=3.1, distancia_m=1.5)
+#: Las cinco son del mismo tamano (Jose, 16 de diciembre de 2026). La
+#: distancia de 1.7 m al foco se leyo de las fotos 153 y 194. El borde
+#: superior se leyo cerca de 2.9 m, con unos 0.15 m de duda, pero a 1.7 m
+#: del foco el rayo que va de la boca al cordon pasa a 2.74 m: con 2.9 la
+#: bandera tapa el cordon entero y el perfil de lux sale con 2260 lx de
+#: error. Se fija en 2.65 m, el borde mas alto que deja pasar el haz al
+#: cordon y sigue cortando el que iria al piso. No se ajusta por bandera:
+#: ajustadas contra el lux salian de 2.31 a 2.96 m.
+BANDERA = dict(ancho_m=1.2, z0_m=0.3, z1_m=2.65, distancia_m=1.7)
 
 LER = 132800.0 / 1361.0
 
@@ -190,12 +198,20 @@ def angulo_media_potencia(spot_size_deg, blend):
 
 
 def focos(escena):
-    """Lista de focos con posicion, punto de apunte e intensidad."""
+    """Lista de focos con posicion, punto de apunte e intensidad.
+
+    Cada foco apunta al cordon EN PERPENDICULAR: giro en planta cero, solo
+    cabeceado hacia abajo, del foco a 3.35 m al cordon a 1.37 m. Asi se ve
+    en la foto 153, con las cinco bocas de frente, y asi lo confirmo Jose el
+    16 de diciembre de 2026. Una version anterior ajustaba ademas un
+    corrimiento del apunte a lo largo del cordon, de hasta 1.27 m: eso giraba
+    los focos hasta 13 grados en planta y no es lo que habia en la sala.
+    """
     out = []
     for i, y in enumerate(MEDIDO["foco_y_m"]):
         out.append(dict(
             pos=(MEDIDO["foco_x_m"], y, MEDIDO["foco_z_m"]),
-            apunta=(0.0, y + escena["apunte_dy_m"][i], MEDIDO["lente_z_m"]),
+            apunta=(0.0, y, MEDIDO["lente_z_m"]),
             candela=escena["candela"][i]))
     return out
 
@@ -203,24 +219,23 @@ def focos(escena):
 def banderas(escena):
     """Un rectangulo vertical por foco: (centro_xy, medio_ancho_xy, z0, z1).
 
-    Cada bandera se para sobre la linea foco a camara, perpendicular a ella,
-    que es lo que hace falta para que el lente no vea la boca del foco. La
-    distancia al foco es ``BANDERA['distancia_m']`` salvo la del primero, que
-    en las fotos 153 y 203 esta mucho mas cerca de la camara que de su foco y
-    es un parametro del ajuste.
+    Las banderas forman una fila PARALELA a la de focos, cada una delante de
+    su foco, entre el foco y el cordon (fotos 153, 168 y 194). No estan
+    giradas hacia la camara. Lo que cortan es la parte baja del haz: en las
+    fotos 133 y 203 el piso queda negro desde los focos hasta el cordon, y la
+    luz llega al cordon por encima del borde superior. Por eso el alto de
+    ese borde, ``bandera_z1_m``, es el parametro que decide cuanta luz pasa,
+    y es el que se ajusta. ``bandera_dist_m`` es la distancia en x del foco a
+    su bandera y ``bandera_lateral_m`` el corrimiento en y del centro.
     """
     out = []
     w = BANDERA["ancho_m"] / 2.0
+    z1 = escena.get("bandera_z1_m", [BANDERA["z1_m"]] * 5)
     for i, y in enumerate(MEDIDO["foco_y_m"]):
-        fx_, fy_ = MEDIDO["foco_x_m"], y
-        n = math.hypot(fx_, fy_)
-        ux, uy = -fx_ / n, -fy_ / n          # del foco hacia la camara
-        d = escena["bandera_dist_m"][i]
-        lat = escena.get("bandera_lateral_m", [0.0] * 5)[i]
-        px, py = -uy, ux                      # perpendicular en planta
-        cx_, cy_ = fx_ + ux * d + px * lat, fy_ + uy * d + py * lat
-        out.append(dict(centro=(cx_, cy_), medio=(px * w, py * w),
-                        z0=BANDERA["z0_m"], z1=BANDERA["z1_m"]))
+        cx_ = MEDIDO["foco_x_m"] - escena["bandera_dist_m"][i]
+        cy_ = y + escena.get("bandera_lateral_m", [0.0] * 5)[i]
+        out.append(dict(centro=(cx_, cy_), medio=(0.0, w),
+                        z0=BANDERA["z0_m"], z1=z1[i]))
     return out
 
 
@@ -250,8 +265,8 @@ def lux(punto, normal, escena, radio_fuente=0.15, muestras=9,
     """Iluminancia directa en ``punto`` sobre un receptor de normal dada.
 
     Fuente puntual con la mascara del spot, sombra de las banderas con
-    penumbra (la boca del foco se muestrea como un segmento de
-    ``2 * radio_fuente``). No incluye el reflejo del piso ni rebotes: eso lo
+    penumbra (la boca del foco se muestrea como un disco de radio
+    ``radio_fuente``). No incluye el reflejo del piso ni rebotes: eso lo
     agrega el render de sonda.
     """
     fl = focos(escena)
@@ -271,18 +286,24 @@ def lux(punto, normal, escena, radio_fuente=0.15, muestras=9,
         if m <= 0.0 or cos_inc <= 0.0:
             partes.append(0.0)
             continue
-        # visibilidad: la boca se muestrea a lo largo de y
-        vis = 0
+        # visibilidad: la boca se muestrea como un disco, en y y en z,
+        # porque la sombra que importa es la del borde SUPERIOR de la bandera
+        vis = tot = 0
         for j in range(muestras):
-            o = (j / (muestras - 1) - 0.5) * 2.0 * radio_fuente
-            src = (p[0], p[1] + o, p[2])
-            if not any(_tapa(b, src, punto) for b in bs):
-                vis += 1
-        partes.append(f["candela"] * m * cos_inc / (r * r) * vis / muestras)
+            oy = (j / (muestras - 1) - 0.5) * 2.0 * radio_fuente
+            for k in range(muestras):
+                oz = (k / (muestras - 1) - 0.5) * 2.0 * radio_fuente
+                if oy * oy + oz * oz > radio_fuente * radio_fuente * 1.0001:
+                    continue
+                tot += 1
+                src = (p[0], p[1] + oy, p[2] + oz)
+                if not any(_tapa(b, src, punto) for b in bs):
+                    vis += 1
+        partes.append(f["candela"] * m * cos_inc / (r * r) * vis / tot)
     return partes if por_foco else sum(partes)
 
 
-def perfil_lux(escena, ys=None, por_foco=False):
+def perfil_lux(escena, ys=None, por_foco=False, muestras=9):
     """El perfil del fotometro: receptor vertical mirando a +x, a 1.37 m,
     sobre la linea del cordon tenso."""
     ys = list(range(20)) if ys is None else ys
@@ -292,7 +313,8 @@ def perfil_lux(escena, ys=None, por_foco=False):
         # la fila y = 0 se tomo 20 cm por delante de la estructura
         yy = 0.2 if y == 0 else y
         pt = (xt * yy / MEDIDO["poste_y_m"], yy, MEDIDO["lente_z_m"])
-        out.append(lux(pt, (1.0, 0.0, 0.0), escena, por_foco=por_foco))
+        out.append(lux(pt, (1.0, 0.0, 0.0), escena, por_foco=por_foco,
+                       muestras=muestras))
     return out
 
 

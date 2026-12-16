@@ -4,13 +4,12 @@ Escribe ``SIMULATION/experimentos/tv2_real_11dic/escena.json``, que es lo
 que ``SIMULATION/render_tv2_real.py`` renderiza. Dos ajustes independientes:
 
 1. **Focos, contra el fotometro.** La sesion midio 20 lecturas de lux sobre
-   el cordon tenso, pero no la potencia de los focos, ni su reflector, ni a
-   donde apuntaba cada uno. Aqui se buscan la intensidad en el eje de cada
-   foco, un cono comun (``spot_size`` y ``spot_blend`` de Blender), el punto
-   del cordon al que apunta cada uno y la posicion de la bandera del primer
-   foco, de modo que el perfil simulado reproduzca el medido. Se corre en
-   cuatro variantes para poder decir que hizo falta: intensidad comun o por
-   foco, y con o sin las lecturas de 0, 18 y 19 m dentro del ajuste.
+   el cordon tenso, pero no la potencia de los focos, ni su reflector, ni el
+   alto de las banderas. Los focos apuntan al cordon en perpendicular (foto
+   153, y confirmado por Jose el 16 de diciembre de 2026), asi que el apunte
+   NO se ajusta. Las banderas tampoco: son cinco iguales, a la distancia y
+   con el alto leidos de las fotos (``tv2_real_modelo.BANDERA``). Se buscan
+   solo la intensidad en el eje de cada foco y un cono comun.
 
 2. **Cordon y par, contra el cuadro izquierdo real.** La holgura del cordon
    en cada posicion no se midio, y la guinada y el cabeceo del par solo se
@@ -33,7 +32,7 @@ import sys
 
 import cv2
 import numpy as np
-from scipy.optimize import least_squares
+from scipy.optimize import differential_evolution, least_squares
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "SIMULATION"))
@@ -65,39 +64,41 @@ APARIENCIA = dict(albedo_sala=0.02, piso_albedo=0.006, piso_rugosidad=0.22,
 
 # ------------------------------------------------------------------ focos
 
-def _escena_focos(p, por_foco):
-    if por_foco:
-        cd, q = list(p[:5] * 1e5), p[5:]
-    else:
-        cd, q = [p[0] * 1e5] * 5, p[1:]
-    d = M.BANDERA["distancia_m"]
-    return dict(candela=cd, spot_size_deg=float(q[0]), spot_blend=float(q[1]),
-                apunte_dy_m=[float(v) for v in q[2:7]],
-                bandera_dist_m=[float(q[7]), d, d, d, d],
-                bandera_lateral_m=[float(q[8]), 0.0, 0.0, 0.0, 0.0])
+def _escena_focos(p):
+    """Los focos apuntan en perpendicular al cordon y las cinco banderas son
+    iguales, a la distancia y con el alto de ``M.BANDERA``. Nada de eso se
+    ajusta: solo la intensidad de cada foco y un cono comun.
+    """
+    return dict(candela=[float(v) * 1e5 for v in p[:5]],
+                spot_size_deg=float(p[5]), spot_blend=float(p[6]),
+                bandera_dist_m=[M.BANDERA["distancia_m"]] * 5,
+                bandera_lateral_m=[0.0] * 5,
+                bandera_z1_m=[M.BANDERA["z1_m"]] * 5)
 
 
-def ajustar_focos(por_foco, idx, semillas=6, x0=None):
+def ajustar_focos(idx, semilla=20261211):
+    """Busqueda global y despues pulido local.
+
+    La sombra del borde de una bandera hace que el residuo tenga escalones,
+    y un ajuste local desde arranques al azar cae en minimos distintos cada
+    vez. Por eso primero evolucion diferencial.
+    """
     def res(p):
-        return (np.array(M.perfil_lux(_escena_focos(p, por_foco))) - MED)[idx]
-    ni = 5 if por_foco else 1
-    lo = np.concatenate([[0.2] * ni, [15, 0.05], [-2.5] * 5, [1.0, -1.5]])
-    hi = np.concatenate([[5.0] * ni, [120, 1.0], [2.5] * 5, [5.0, 1.5]])
-    rng = np.random.default_rng(20261211)
-    inicios = [] if x0 is None else [np.clip(np.array(x0, float), lo + 1e-6,
-                                             hi - 1e-6)]
-    for _ in range(semillas):
-        inicios.append(np.concatenate([
-            rng.uniform(0.8, 1.6, ni), [rng.uniform(30, 70),
-                                        rng.uniform(0.3, 1.0)],
-            rng.uniform(-1.5, 0.5, 5), [rng.uniform(1.5, 4.5),
-                                        rng.uniform(-0.8, 0.8)]]))
-    mejor = None
-    for p0 in inicios:
-        r = least_squares(res, p0, bounds=(lo, hi), diff_step=1e-2)
-        if mejor is None or r.cost < mejor.cost:
-            mejor = r
-    esc = _escena_focos(mejor.x, por_foco)
+        return (np.array(M.perfil_lux(_escena_focos(p), muestras=5))
+                - MED)[idx]
+    # El cono se acota a 50 grados de campo. Libre, el ajuste lo abre a 79
+    # grados y el render ilumina entonces la pared del fondo y la izquierda,
+    # que en los cuadros reales estan a oscuras: alli los charcos de luz
+    # terminan en el piso.
+    lo = np.array([0.2] * 5 + [25, 0.05])
+    hi = np.array([8.0] * 5 + [50, 1.0])
+    g = differential_evolution(lambda p: float(np.sum(res(p) ** 2)),
+                               list(zip(lo, hi)), seed=semilla, popsize=20,
+                               maxiter=250, tol=1e-5, polish=False)
+    r = least_squares(res, np.clip(g.x, lo + 1e-6, hi - 1e-6),
+                      bounds=(lo, hi), diff_step=1e-2)
+    x = r.x if 2.0 * r.cost < g.fun else g.x
+    esc = _escena_focos(x)
     sim = np.array(M.perfil_lux(esc))
     rms = float(np.sqrt(np.mean((sim - MED)[1:18] ** 2)))
     return esc, sim, rms
@@ -200,10 +201,6 @@ def ajustar_cordon(trazas):
 def main():
     os.makedirs(M.SALIDA, exist_ok=True)
 
-    # Punto de partida conocido del ajuste por foco con las 20 lecturas, para
-    # que el script no dependa de cuarenta arranques al azar cada vez.
-    x0 = [0.906, 1.183, 1.442, 1.281, 1.209, 38.95, 1.0, 0.509, -0.615,
-          -0.363, -0.779, -1.274, 3.101, 0.583]
     todos = list(range(20))
     iluminados = list(range(1, 18))
     variantes = {}
@@ -212,19 +209,18 @@ def main():
         with open(os.path.join(M.SALIDA, "ajuste_focos_variantes.json"),
                   encoding="utf-8") as fh:
             variantes = json.load(fh)
-    for nombre, por_foco, idx, ini in () if solo_cordon else (
-            ("comun_1a17", False, iluminados, None),
-            ("comun_0a19", False, todos, None),
-            ("por_foco_1a17", True, iluminados, None),
-            ("por_foco_0a19", True, todos, x0)):
-        esc, sim, rms = ajustar_focos(por_foco, idx, x0=ini)
+    for nombre, idx in () if solo_cordon else (
+            ("banderas_fijas_1a17", iluminados),
+            ("banderas_fijas_0a19", todos)):
+        esc, sim, rms = ajustar_focos(idx)
         variantes[nombre] = dict(escena=esc, sim=[float(v) for v in sim],
                                  rms_1a17=rms)
-        print(f"[focos] {nombre:14s} RMS 1..17 = {rms:5.0f} lx   "
+        print(f"[focos] {nombre:20s} RMS 1..17 = {rms:5.0f} lx   "
               f"18 m: {sim[18]:5.0f}  19 m: {sim[19]:5.0f}   "
-              f"cd = {[round(c / 1000) for c in esc['candela']]} k", flush=True)
+              f"cd = {[round(c / 1000) for c in esc['candela']]} k   "
+              f"cono {esc['spot_size_deg']:.1f}", flush=True)
 
-    adoptada = "por_foco_0a19"
+    adoptada = "banderas_fijas_0a19"
     escena = dict(variantes[adoptada]["escena"])
     escena["haz_media_potencia_deg"] = M.angulo_media_potencia(
         escena["spot_size_deg"], escena["spot_blend"])
