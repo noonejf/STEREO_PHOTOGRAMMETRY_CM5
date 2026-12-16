@@ -724,6 +724,28 @@ the 10 December stills; no real board burst exists yet.
 `Documentation/LINKU_Experiment_TV2/Registro_20261211/` is the field record
 of the 11 December session: the notebook pages, their transcription as CSV
 (lux every metre along the cord, fixture positions) and 29 reduced photos.
+It also holds what was derived afterwards, `validacion_corrimientos.csv` and
+`criterios_pipeline.csv`, and their figures: `tools/fig_resultados_tv2.py`
+writes each one in Spanish to `Registro_20261211/figuras/` and in English to
+the report's `Images/`. `tools/armar_presentacion_resultados_tv2.py` builds
+`Documentation/presentacion_resultados_tv2.pptx` from the Spanish set, with
+the helpers of `armar_presentacion_luis.py`.
+
+`SIMULATION/experimentos/tv2_real_11dic/` is the studio rebuilt in Blender
+from that record, to compare render against real frame: `tv2_real_modelo.py`
+(geometry and photometry, no `bpy`), `render_tv2_real.py`, and
+`tools/tv2_real_ajustar.py` / `tools/tv2_real_comparar.py`. Its
+`RESULTADOS.md` separates what was measured from what was fitted. The
+renders use a **150 mm baseline** while the calibration in use says 137.8 mm
+and nobody has put a ruler on the prototype, so triangulate those renders
+with 150 and do not compare their disparities with the real pairs.
+
+**Stereo depth from that session is right at the frame centre and wrong
+towards the edges** (far post 19.7 m at centre against 19.9 by tape, 15.5 m
+at the left edge, 29.2 m at the right), because the calibration stills saw
+only the central 71% of the burst field. Direction holds across the whole
+frame: the three noted post displacements come back to 0.1%. So a length
+from those bursts is not a measurement of the tracer or the matcher alone.
 
 ## Things that will trip you up
 
@@ -846,7 +868,9 @@ APSCO and is not edited.** The one worked on is the near-identical
 (TV2 is a studio of the PUCP Faculty of Communications). Its chapter 2
 registers the acceptance criteria **in advance**; they are not to be
 re-derived at analysis time, and amending them means a dated revision of that
-chapter. Its results chapter is deliberately empty until the session is run.
+chapter. Its results chapter reports the session of 11 December 2026: verdict
+**fail** under the registered definitions, on A1 (calibration) and A2
+(illumination), with A3.7 met by one complete exported run.
 Chapters 5 and 6 are the pre-session **simulation**, the studio rebuilt with
 the fixtures it actually holds and the 82 sun directions it stands in for;
 both say at the head that the session's own measurements supersede them.
