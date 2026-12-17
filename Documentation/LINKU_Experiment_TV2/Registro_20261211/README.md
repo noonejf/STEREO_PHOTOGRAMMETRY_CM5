@@ -12,7 +12,8 @@ DERIVADO despues. Las dudas de lectura estan al final.
 
 ## Anotado: pagina 1, plano de la sala
 
-- Cordon: Dyneema de 1.5 mm, rosado.
+- Cordon: Dyneema de 1.5 mm, rosado. Jose lo corrigio a 1.0 mm el 17 de
+  diciembre de 2026; ninguno de los dos valores sale de un calibrador.
 - Largo de la linea del cordon, de camara a poste: 19.9 m.
 - De la pared izquierda a la linea del cordon: 5.36 m.
 - De la pared izquierda a la fila de focos: 10.9 m. La fila queda entonces

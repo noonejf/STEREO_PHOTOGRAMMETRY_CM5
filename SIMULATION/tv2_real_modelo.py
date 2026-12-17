@@ -34,7 +34,8 @@ MEDIDO = dict(
     ancho_px=4056, alto_px=3040, pixel_um=1.55,
     f_numero=8.0,
     # cordon
-    cordon_diametro_mm=1.5,
+    cordon_diametro_mm=1.0,   # Jose, 17 dic 2026; el cuaderno anoto 1.5,
+                              # ninguno de los dos con calibrador
     poste_y_m=19.9,
     poste_z_m=1.55,            # "1.5 a 1.6 m", no se midio por posicion
     # focos
@@ -66,17 +67,25 @@ POSICIONES = {
 LUX_MEDIDO = (1300, 2700, 1900, 2200, 3400, 2600, 1400, 1800, 4500, 3000,
               2700, 3400, 3000, 1300, 1100, 2400, 3200, 1800, 50, 5)
 
-#: Bandera negra de cada foco. Las dimensiones se LEYERON de las fotos 145,
-#: 153 y 203 (un floppy de 1.2 m abierto hacia abajo), no se midieron.
-#: Las cinco son del mismo tamano (Jose, 16 de diciembre de 2026). La
-#: distancia de 1.7 m al foco se leyo de las fotos 153 y 194. El borde
-#: superior se leyo cerca de 2.9 m, con unos 0.15 m de duda, pero a 1.7 m
-#: del foco el rayo que va de la boca al cordon pasa a 2.74 m: con 2.9 la
-#: bandera tapa el cordon entero y el perfil de lux sale con 2260 lx de
-#: error. Se fija en 2.65 m, el borde mas alto que deja pasar el haz al
-#: cordon y sigue cortando el que iria al piso. No se ajusta por bandera:
-#: ajustadas contra el lux salian de 2.31 a 2.96 m.
-BANDERA = dict(ancho_m=1.2, z0_m=0.3, z1_m=2.65, distancia_m=1.7)
+#: Bandera negra de cada foco. El tamano lo dio Luis el 17 de diciembre de
+#: 2026: paneles de 48 x 48 pulgadas, dos por foco, puestos verticales y
+#: desdoblados, o sea 48 x 96 pulgadas, 1.219 x 2.438 m. Se ven asi en las
+#: fotos 145 y 168, con la costura a media altura. Antes se habian leido
+#: 1.2 m de ancho de las fotos, que es la misma medida.
+#:
+#: La distancia de 1.7 m al foco se leyo de las fotos 153 y 194 y NO esta
+#: medida. Lo que decide cuanta luz llega al cordon no es el alto por si
+#: solo sino el alto JUNTO con esa distancia: el rayo que va de la boca al
+#: cordon pasa a 2.742 m sobre el piso a 1.7 m del foco, asi que un borde
+#: por debajo de eso no toca el cordon y uno por encima lo apaga entero. Con
+#: el borde en 2.65 m la bandera no corta nada sobre el cordon y solo
+#: ensombrece el piso; con 2.9 m lo tapa y el perfil de lux sale con 2260 lx
+#: de error. Se deja en 2.65, el valor adoptado el 16 de diciembre, y el
+#: borde inferior sale de restar el pano: 2.65 - 2.438 = 0.212 m.
+#: Falta medir en sala la distancia foco-bandera y el alto del pie.
+BANDERA = dict(ancho_m=1.219, alto_m=2.438, z0_m=0.212, z1_m=2.65,
+               distancia_m=1.7)
+
 
 LER = 132800.0 / 1361.0
 

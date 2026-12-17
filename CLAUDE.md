@@ -747,11 +747,28 @@ first version fitted an aim offset along the cord per fixture, which
 rotated them up to 13 degrees in plan and bought a lux RMS of 362 lx with
 a montage that never existed; with the aim square it is 852 lx, and the
 dark last 2 m and the peaks sitting 1 m camera-side of each fixture are
-not reproduced. Do not free the aim again to recover the fit. The flags
-cut the lower part of the beam, so the light on the cord is decided by the
-flag's upper edge against the lamp, which nobody measured.
+not reproduced. Do not free the aim again to recover the fit.
 `--modo fotos` renders the scene from where four record photos were taken,
 into `como_las_fotos/`, which is how to check a change to the montage.
+
+**The flag's upper edge is a switch, not a dial, and it is still
+unmeasured.** The studio gave the size on 17 December 2026: two 48 by 48
+inch panels per fixture, vertical and unfolded, 1.219 by 2.438 m, which
+confirms the 1.2 m read from photos 145 and 168. At 1.7 m from the fixture
+the lamp-to-cord ray passes at 2.742 m, so over 195 sampled rays an edge at
+2.65 m blocks **none** of them and one at 2.80 m blocks 71, exactly those
+facing each fixture, dropping the modelled profile from 2500 to 530 lx.
+With a 2.438 m panel that threshold is the flag's foot at 0.31 m off the
+floor. The same day Jose corrected the cord to 1.0 mm (the notebook said
+1.5, neither from a caliper). The lux is linear in each fixture's candela,
+so solve the five by NNLS and sweep the geometry instead of running
+differential evolution: over a rigid shift of the lux marks the error is
+803 lx at zero, 442 lx at 1.25 m one way and 592 lx at 1.00 m the other, so
+about a metre of disagreement between the two tapes accounts for half the
+error, and **which way is undetermined** because the sign depends on that
+switch. A single fixture lit alone peaks exactly at its own station, 3.5 m
+wide at half maximum, so no choice of intensities moves a peak off its
+fixture.
 
 **Stereo depth from that session is right at the frame centre and wrong
 towards the edges** (far post 19.7 m at centre against 19.9 by tape, 15.5 m

@@ -3,7 +3,7 @@
 No es el diseno previo a la sesion (``render_studio_iterations.py``, variantes
 TV2*), es lo que hubo ese dia: cinco focos sobre pies a 3.35 m, a un costado
 del cordon, cada uno con su bandera negra; piso de loseta negra brillante;
-par estereo a 1.37 m con base de 150 mm; cordon de 1.5 mm amarrado entre los
+par estereo a 1.37 m con base de 150 mm; cordon de 1.0 mm amarrado entre los
 lentes y a un poste a 19.9 m, en cuatro posiciones del extremo lejano.
 
     blender --background --python-exit-code 1 \

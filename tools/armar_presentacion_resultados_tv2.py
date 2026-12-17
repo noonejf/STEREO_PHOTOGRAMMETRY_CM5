@@ -119,7 +119,7 @@ def construir():
     # ---------------------------------------------------- 3 que se buscaba
     s = nueva(prs)
     titulo(s, "Que fuimos a buscar",
-           "Medir en metros un cordon de 1.5 mm, a 20 m, iluminado desde un "
+           "Medir en metros un cordon de 1.0 mm, a 20 m, iluminado desde un "
            "solo lado como lo iluminaria el Sol")
     imagen(s, foto("157_"), I(7.1), I(1.85), ancho=I(5.6))
     vinetas(s, I(0.7), I(1.95), I(6.0), [
@@ -139,7 +139,7 @@ def construir():
     # ------------------------------------------------------------ 4 montaje
     s = nueva(prs)
     titulo(s, "El montaje del dia",
-           "Cordon Dyneema rosado de 1.5 mm, de las camaras a un poste movil; "
+           "Cordon Dyneema rosado de 1.0 mm, de las camaras a un poste movil; "
            "cinco Aputure 1200 en fila a su derecha")
     for k, (pref, leyenda) in enumerate((
             ("125_", "El prototipo, con el cordon amarrado"),
@@ -435,8 +435,12 @@ def laminas_blender(prs):
     vinetas(s, I(0.7), I(5.25), I(11.9), [
         ("Medido: ", "posicion y altura de los focos, distancias, poste, cordon."),
         ("Leido de las fotos: ", "focos en perpendicular al cordon; banderas "
-         "de 1.2 m, a 1.7 m del foco, con el borde a 2.65 m. Cortan la parte "
-         "baja del haz y dejan el piso negro hasta el cordon."),
+         "a 1.7 m del foco, con el borde a 2.65 m. Cortan la parte baja del "
+         "haz y dejan el piso negro hasta el cordon."),
+        ("Medido despues (Luis, 17 dic): ", "las banderas son paneles de 48 x "
+         "48 pulgadas, dos por foco, verticales y desdoblados: 1.22 x 2.44 m. "
+         "El ancho coincide con lo leido; lo que sigue sin medirse es a que "
+         "altura del piso colgaban."),
         ("Ajustado: ", "intensidad de cada foco, angulo del haz, holgura del "
          "cordon y una sola exposicion."),
     ], tam=12, salto=Pt(3))
@@ -456,10 +460,13 @@ def laminas_blender(prs):
          "modelo da 1741 y 694. Un foco recto en 16.95 m no se corta asi en "
          "un metro: algo lo tapaba hacia el fondo."),
         ("Los picos estan corridos. ", "Medidos en 4, 8, 11 y 16 m; los focos "
-         "anotados en 5.10, 8.75, 12.25 y 16.95 m. Cerca de 1 m de diferencia."),
-        ("Lo que decide la luz del cordon ", "es el borde de la bandera "
-         "contra la boca del foco, y eso no lo medimos."),
-    ], tam=13, salto=Pt(6))
+         "anotados en 5.10, 8.75, 12.25 y 16.95 m. Un foco solo tiene su "
+         "maximo exactamente en su propio metro, asi que la simulacion no "
+         "puede correr un pico: las dos cintas no midieron lo mismo."),
+        ("Un metro de corrimiento explica la mitad del error. ", "Barrido: "
+         "803 lux sin corrimiento, 442 a 592 con un metro. El signo depende "
+         "de si la bandera corta el cordon, asi que hay que volver a medir."),
+    ], tam=12, salto=Pt(5))
     pie(s, "Con los focos girados el error bajaba a 362 lux, pero ese montaje "
         "no existio.")
 
@@ -474,12 +481,13 @@ def laminas_blender(prs):
            "Blender pone los focos, las banderas y el cordon donde estan en la foto; la luz todavia no")
     imagen(s, sim("comparacion_tenso.png"), I(0.6), I(1.75), ancho=I(7.4))
     vinetas(s, I(8.3), I(1.8), I(4.6), [
-        ("Se parece: ", "la linea del cordon. Sale del cuadro a 4 px de la "
-         "fila real cuando esta tenso, y a 34 px en el peor caso."),
+        ("Se parece: ", "la linea del cordon. Sale del cuadro a 11 px de la "
+         "fila real cuando esta tenso, y a 22 px en el peor caso."),
         ("Se parece: ", "el piso negro entre los focos y el cordon."),
-        ("No se parece: ", "el ancho. 4 px en la foto, 2 px en el render."),
-        ("No se parece: ", "el brillo del cordon. Corrido a la izquierda, 1.5 "
-         "a 2.2 veces mayor en el render; a la derecha, 14 veces menor."),
+        ("No se parece: ", "el ancho. Con el cordon de 1.0 mm la geometria "
+         "pide 1.1 px a 5 m: la foto da 4 px y el render 1.8."),
+        ("No se parece: ", "el brillo del cordon. Corrido a la izquierda, 1.6 "
+         "a 2.7 veces mayor en el render; a la derecha, 12 veces menor."),
         ("No se parece: ", "los charcos de luz del piso, brillantes y "
          "festoneados en la foto, tenues en el render."),
         ("No se parece: ", "el fondo. La pared gris del render no se ve en la sala real."),
@@ -487,8 +495,10 @@ def laminas_blender(prs):
     texto(s, I(0.7), I(5.15), I(7.3), I(1.8),
           "La simulacion sirve para decidir donde va cada cosa. Todavia no "
           "predice cuanta luz llega al cordon ni como se vera la mascara. "
-          "Falta medir las banderas (distancia al foco y alto del borde) y "
-          "la luminancia del cordon desde la camara.", tam=14, color=GRIS)
+          "El borde de la bandera es un interruptor, no una perilla: por "
+          "debajo de 2.74 m no tapa ni un rayo al cordon y por encima tapa el "
+          "36 % de ellos, justo los de enfrente de cada foco.", tam=13,
+          color=GRIS)
 
 
 if __name__ == "__main__":

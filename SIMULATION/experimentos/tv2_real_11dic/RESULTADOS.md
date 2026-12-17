@@ -18,8 +18,10 @@ la vista exterior.
   foco a camara. En la sala formaban una fila paralela a la de focos, cada
   una delante del suyo, y eran las cinco del mismo tamano.
 
-Ahora el apunte y las banderas NO se ajustan. Las banderas miden 1.2 m de
-ancho, de 0.3 a 2.65 m de alto, a 1.7 m del foco. Cortan la parte baja del
+Ahora el apunte y las banderas NO se ajustan. Las banderas miden 1.219 m
+de ancho y 2.438 m de alto (48 x 96 pulgadas: dos paneles de 48 x 48 por
+foco, verticales y desdoblados, dato de Luis del 17 de diciembre de 2026),
+con el borde superior en 2.65 m y a 1.7 m del foco. Cortan la parte baja del
 haz: por eso en las fotos 133 y 203 el piso esta negro desde los focos
 hasta el cordon. La luz llega al cordon por encima del borde.
 
@@ -84,7 +86,8 @@ reducidas (`vistas/`), las figuras y los numeros. La carpeta pesa 21 MB.
 Medido en la sesion y usado tal cual:
 
 - Par a 1.37 m, base 150 mm, fx 5746 px.
-- Cordon de 1.5 mm. Poste a 19.9 m, punta a 1.55 m (el registro dice 1.5 a
+- Cordon de 1.0 mm (Jose, 17 dic 2026; el cuaderno anoto 1.5 y nadie le
+  puso calibrador). Poste a 19.9 m, punta a 1.55 m (el registro dice 1.5 a
   1.6). Extremo lejano en x = -0.28, -1.35, -4.12 y +4.41 m.
 - Cinco focos a x = +5.54 m, z = 3.35 m, y = 1.10, 5.10, 8.75, 12.25 y
   16.95 m.
@@ -102,18 +105,27 @@ Ajustado, porque no se midio:
 | nudo del cordon | 46 mm detras del plano de los lentes, 2 mm al costado, 1 mm abajo | traza del cordon |
 | holgura del cordon | 0.7, 18, 32 y 32 mm sobre la cuerda recta | traza del cordon |
 | albedo difuso del piso | 0.006 | charco de luz del cuadro real |
-| exposicion del render | k = 0.275 | brillo del cordon tenso |
+| exposicion del render | k = 0.430 | brillo del cordon tenso |
 
 El cabeceo ajustado, 0.74 grados, coincide con los 0.7 a 0.8 grados que el
 registro saco del plano del piso por otro camino. El nudo 46 mm detras de
 los lentes coincide con la foto 125.
 
 Leido de las fotos, no medido con cinta: los focos apuntan en perpendicular
-al cordon; las cinco banderas son iguales, de 1.2 m de ancho, entre 0.3 y
-2.65 m de alto, a 1.7 m de su foco, en una fila paralela a la de focos. El
-borde superior se leyo cerca de 2.9 m con unos 0.15 m de duda. No se pudo
-usar 2.9: a 1.7 m del foco el rayo de la boca al cordon pasa a 2.74 m, y
-con 2.9 la bandera tapa el cordon entero (2260 lx de RMS).
+al cordon; las cinco banderas son iguales, en una fila paralela a la de
+focos, a 1.7 m de su foco, con el borde superior en 2.65 m. El tamano si
+esta dado: 1.219 x 2.438 m (Luis, 17 de diciembre de 2026), y coincide con
+el 1.2 m de ancho que se habia leido de las fotos 145 y 168, donde se ve la
+costura a media altura.
+
+**El borde superior es un interruptor, no una perilla**, y es lo unico que
+decide la luz sobre el cordon. A 1.7 m del foco el rayo de la boca al
+cordon pasa a 2.742 m. Muestreando 195 rayos foco-cordon sobre el cordon
+tenso: con el borde en 2.65 o en 2.742 m no se tapa NINGUNO, o sea la
+bandera solo ensombrece el piso; con 2.80 m se tapan 71 de 195, justo los
+de enfrente de cada foco, y el perfil cae de unos 2500 a unos 530 lx. Como
+el pano mide 2.438 m, ese umbral equivale a que el pie de la bandera quede
+a 0.31 m del piso. Ni esa altura ni los 1.7 m estan medidos.
 
 Supuesto, sin dato: alto de la sala 7 m, paredes grises con albedo 0.45,
 cordon mate, luz blanca.
@@ -150,9 +162,20 @@ no suma luz al receptor.
   no dice que.
 - **Los picos medidos estan corridos.** Caen en 4, 8, 11 y 16 m, cerca de
   1 m del lado de la camara respecto de los focos anotados en 5.10, 8.75,
-  12.25 y 16.95 m. O las posiciones de los focos y las marcas de lux no
-  comparten cero, o las banderas tapaban el lado del fondo de cada haz.
+  12.25 y 16.95 m. Un foco encendido solo tiene su maximo exactamente en su
+  propio metro (el foco 3, en 8.75 m, da el maximo en 8.75 m, con 3.5 m de
+  ancho a media altura), y ninguna eleccion de intensidades lo mueve: el
+  modelo solo puede agregar maximos donde dos charcos se traslapan. O sea
+  las dos cintas no midieron contra el mismo cero.
   El ajuste viejo lo explicaba girando los focos.
+- **Un metro de corrimiento explica casi la mitad del error.** El lux es
+  lineal en la candela de cada foco, asi que para una geometria dada las
+  cinco intensidades se resuelven exacto por minimos cuadrados no negativos
+  y solo se barre la geometria. Barriendo un corrimiento rigido de las
+  marcas de lux: 803 lx sin corrimiento, 442 lx con 1.25 m hacia un lado y
+  592 lx con 1.00 m hacia el otro. Los datos NO dicen para que lado, porque
+  el signo depende de si la bandera corta el cordon, que es el interruptor
+  sin medir de arriba.
 - El cono queda en el tope del ajuste, 50 grados de campo. Libre se abre a
   79 grados e ilumina la pared del fondo, que en los cuadros reales esta a
   oscuras.
@@ -172,21 +195,21 @@ completos en `medidas_real_vs_render.csv` (23 estaciones por posicion) y
 | posicion | magnitud | real | render |
 |---|---|---|---|
 | tenso | punta del poste, columna y fila | 1893, 1548 | 1894, 1542 |
-| tenso | ancho del cordon a 0.5, 2, 5, 10 m, px | 4.2, 4.0, 4.0, 4.2 | 2.0, 1.8, 1.8, 1.8 |
-| tenso | brillo medio del cordon, lineal | 0.051 | 0.045 |
-| tenso | sale por el borde derecho, fila | 1631 | 1635 |
+| tenso | ancho del cordon a 0.5, 2.0, 5.0, 10.0 m, px (geometrico 11.5, 2.9, 1.1, 0.6) | 4.0, 4.0, 4.0, 4.2 | 1.8, 1.8, 1.8, 1.8 |
+| tenso | brillo medio del cordon, lineal | 0.051 | 0.038 |
+| tenso | sale por el borde derecho, fila | 1631 | 1642 |
 | izq1 | punta del poste (real: tope del cordon visible) | 1584, 1578 | 1585, 1542 |
-| izq1 | ancho a 0.5, 2, 5, 10 m, px | 4.2, 4.2, 4.0, 3.8 | 1.8, 2.0, 1.8, 1.8 |
-| izq1 | brillo medio del cordon | 0.074 | 0.110 |
-| izq1 | sale por el borde derecho, fila | 2081 | 2072 |
+| izq1 | ancho del cordon a 0.5, 2.0, 5.0, 10.0 m, px (geometrico 11.6, 2.9, 1.2, 0.6) | 4.5, 4.2, 4.0, 3.8 | 1.8, 2.0, 1.8, 1.8 |
+| izq1 | brillo medio del cordon, lineal | 0.074 | 0.116 |
+| izq1 | sale por el borde derecho, fila | 2081 | 2080 |
 | izq2 | punta del poste (real: tope del cordon visible) | 792, 1607 | 782, 1542 |
-| izq2 | ancho a 0.5, 2, 5, 10 m, px | 4.8, 4.8, 4.0, 4.0 | 2.0, 1.8, 2.0, 1.8 |
-| izq2 | brillo medio del cordon | 0.053 | 0.117 |
-| izq2 | sale por el borde derecho, fila | 2357 | 2323 |
+| izq2 | ancho del cordon a 0.5, 2.0, 5.0, 10.0 m, px (geometrico 11.6, 2.9, 1.2, 0.6) | 4.5, 4.8, 4.0, 4.0 | 1.8, 1.8, 1.8, 1.8 |
+| izq2 | brillo medio del cordon, lineal | 0.052 | 0.141 |
+| izq2 | sale por el borde derecho, fila | 2357 | 2335 |
 | der | punta del poste | 3240, 1540 | 3245, 1542 |
-| der | ancho a 2 y 5 m, px | 4.0, 5.2 | 1.8, 1.8 |
-| der | brillo medio del cordon | 0.151 | 0.011 |
-| der | sale por el borde derecho, fila | 2141 | 2138 |
+| der | ancho del cordon a 0.5, 2.0, 5.0, 10.0 m, px (geometrico 11.5, 2.9, 1.1, 0.6) | no se ve, 4.0, 5.2, no se ve | no se ve, 2.2, 1.5, 1.8 |
+| der | brillo medio del cordon, lineal | 0.151 | 0.013 |
+| der | sale por el borde derecho, fila | 2141 | 2140 |
 
 La punta del poste del render es la proyeccion analitica, con la misma
 camara que el render. La real se marco a mano sobre un recorte ampliado.

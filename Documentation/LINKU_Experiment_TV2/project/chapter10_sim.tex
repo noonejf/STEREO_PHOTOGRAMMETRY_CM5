@@ -12,21 +12,33 @@ one once it is given the real geometry.
 
 Taken from the record without change: the positions of the five fixtures,
 their height of 3.35~m, the lens height of 1.37~m, the 19.9~m to the post,
-the four post positions of Table \ref{tab:res-shift}, the 1.5~mm cord, and
+the four post positions of Table \ref{tab:res-shift}, the cord, and
 the focal length of the burst frames, 5746~px. The camera is a pinhole with
-no distortion, no defocus and no sensor noise.
+no distortion, no defocus and no sensor noise. The cord is modelled at
+1.0~mm: the session noted 1.5~mm and the operator corrected it to 1.0~mm on
+17 December 2026, and neither value came from a caliper.
 
 Read from the photographs of the montage and confirmed by the operator on 16
 December 2026, not measured with a tape: each fixture points at the cord at a
 right angle to it, with no rotation in plan and only a downward pitch; the
 five black flags are of the same size and stand in a row parallel to the
-fixtures, each in front of its own fixture, between it and the cord. The
-flags are modelled 1.2~m wide, 1.7~m from the fixture, with their upper edge
-at 2.65~m. The photographs give that edge only to about 0.15~m, and the
-value matters: at 1.7~m from the fixture the ray from the lamp to the cord
-passes at 2.74~m, so the flag cuts the lower part of the beam, which is why
-the floor between the fixtures and the cord is black in the real frames, and
-the light that reaches the cord passes just over its edge.
+fixtures, each in front of its own fixture, between it and the cord. On 17
+December 2026 the studio gave their size: panels of 48 by 48 inches, two per
+fixture, hung vertically and unfolded, so 1.219 by 2.438~m. The width agrees
+with the 1.2~m read from the photographs, and the seam at mid height is
+visible in photographs 145 and 168. The flags are modelled at that size,
+1.7~m from the fixture, with their upper edge at 2.65~m.
+
+That edge is a switch, not a dial, and it is the single quantity that
+decides the light on the cord. At 1.7~m from the fixture the ray from the
+lamp to the cord passes at 2.742~m. Sampling 195 lamp-to-cord rays along the
+taut cord: with the edge at 2.65~m or at 2.742~m, \emph{none} of them is
+blocked, so the flags darken the floor and leave the cord alone; at 2.80~m,
+71 of the 195 are blocked, and they are the ones facing each fixture, which
+drops the modelled profile from about 2500 to about 530~lx. Because the
+panel is 2.438~m tall, that switch corresponds to the foot of the flag
+sitting 0.31~m above the floor. Neither that height nor the 1.7~m has been
+measured, so which side of the switch the session was on is not known.
 
 Fitted, because the session did not record them: the intensity of each
 fixture, one beam angle common to the five, the yaw and pitch of the rig,
@@ -62,6 +74,16 @@ largest misses are at 15~m ($-1538$~lx), 16~m ($-1381$~lx), 8~m
 on the fit, 50\textdegree{} of field: left free it opens to 79\textdegree{}
 and lights the far wall, which is dark in the real frames.
 
+The illuminance is linear in the intensity of each fixture, so for any given
+geometry the five intensities can be solved exactly by non-negative least
+squares and the geometry alone swept. Doing that over a rigid shift of the
+lux marks along the cord: the error is 803~lx with no shift, 442~lx with the
+marks moved 1.25~m one way and 592~lx with them moved 1.00~m the other. A
+disagreement of about one metre between the two tape measures therefore
+accounts for nearly half the error, but the data does not say in which
+direction, because the sign depends on whether the flags cut the cord, which
+is the unmeasured switch above.
+
 Two features of the measured profile are not reproduced, and with the
 fixtures square to the cord the model has no parameter left that could
 reproduce them.
@@ -72,9 +94,11 @@ reproduce them.
   Something cut it on the far side, and the record does not say what.
 \item \emph{The position of the peaks.} The measured maxima are at 4, 8, 11
   and 16~m, about one metre nearer the cameras than the fixtures noted at
-  5.10, 8.75, 12.25 and 16.95~m. Either the fixture positions and the lux
-  marks do not share an origin, or the flags shaded the far side of each
-  beam.
+  5.10, 8.75, 12.25 and 16.95~m. A single fixture lit alone peaks exactly at
+  its own station, 3.5~m wide at half maximum, and no choice of intensities
+  moves that peak: the model can only add further maxima where two pools
+  overlap. So the two sets of marks were not made from one origin, and the
+  fixture positions and the lux profile need measuring again with one tape.
 \end{itemize}
 
 The fitted intensities were not checked against the datasheets of the
@@ -104,17 +128,17 @@ linear scale from 0 to 1; row at which the cord leaves the right edge.}
 \textbf{Brightness} & \textbf{Exit row} \\
  & real / render & real / render & real / render & real / render \\
 \midrule
-Taut & 1893, 1548 / 1894, 1542 & 4.0 / 1.8 & 0.051 / 0.045 & 1631 / 1635 \\
-1.5 m left & 1584, 1578 / 1585, 1542 & 4.0 / 1.8 & 0.074 / 0.110 & 2081 / 2072 \\
-4.27 m left & 792, 1607 / 782, 1542 & 4.4 / 1.9 & 0.053 / 0.117 & 2357 / 2323 \\
-4.27 m right & 3240, 1540 / 3245, 1542 & 4.6 / 2.1 & 0.151 / 0.011 & 2141 / 2138 \\
+Taut & 1893, 1548 / 1894, 1542 & 4.1 / 1.8 & 0.051 / 0.038 & 1631 / 1642 \\
+1.5 m left & 1584, 1578 / 1585, 1542 & 4.1 / 1.8 & 0.074 / 0.116 & 2081 / 2080 \\
+4.27 m left & 792, 1607 / 782, 1542 & 4.3 / 1.8 & 0.052 / 0.141 & 2357 / 2335 \\
+4.27 m right & 3240, 1540 / 3245, 1542 & 4.6 / 1.8 & 0.151 / 0.013 & 2141 / 2140 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \textbf{What agrees.} The cord follows the same line across the frame: it
-leaves the right edge within 4~px of the real row when taut and within 34~px
-in the worst position. The post columns agree to 10~px, which is by
+leaves the right edge within 11~px of the real row when taut and within
+22~px in the worst position. The post columns agree to 10~px, which is by
 construction, since the yaw was fitted on them. The fitted pitch of
 0.74\textdegree{} agrees with the 0.7 to 0.8\textdegree{} obtained
 independently from the floor plane. The floor between the fixtures and the
@@ -125,15 +149,16 @@ the flags of the model stand where those of the studio do.
 \textbf{What does not.}
 \begin{itemize}
 \item \emph{Cord width.} About 4~px in the real left image at every
-  distance, about 2~px in the render. The render is a sharp matte cylinder.
+  distance, about 1.8~px in the render, against a geometric 1.1~px at 5~m
+  for a 1.0~mm cord. The render is a sharp matte cylinder.
   The real cord is a braid seen through a lens whose focus was not
   recorded, and then compressed. For the segmentation this is the difference
   that matters most, and it is in the direction that makes the simulation
   harder than reality.
 \item \emph{Brightness of the cord.} The exposure scalar was set on the taut
   pair, so that row agreeing says nothing. In the two left positions the
-  render is 1.5 and 2.2 times brighter than the real frame; in the right
-  position it is fourteen times darker. The cord moved to the right is
+  render is 1.6 and 2.7 times brighter than the real frame; in the right
+  position it is twelve times darker. The cord moved to the right is
   nearer the fixtures and lower, and there the model puts it in the shadow
   of the flags while the real cord was lit. The height of the flag edge,
   known to 0.15~m, decides this.
@@ -155,11 +180,12 @@ the fixtures, the flags and the cord where the real frames have them. It
 does not reproduce the illuminance along the cord, nor how wide and how
 bright the cord looks, and those last two are the properties the segmenter
 responds to. What decides the light on the cord in this montage is the upper
-edge of each flag against the lamp, a quantity nobody measured. The
+edge of each flag against the lamp, a quantity nobody measured, and the
+model says it behaves as a switch at 0.31~m of ground clearance. The
 pre-session chapters should be read with that limit: their geometry is of
 the right kind, and their statements about what the mask will look like are
 not yet supported. Closing the gap needs the flags measured (distance to the
-fixture and height of the edge) and the luminance of the cord measured from
+fixture and height of its foot) and the luminance of the cord measured from
 the camera position, which is item 5 of Section \ref{sec:res-next}.
 
 The scene, the fit and the comparison are reproducible from
